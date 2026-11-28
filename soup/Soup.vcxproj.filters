@@ -2549,9 +2549,11 @@
     <ClCompile Include="ACanvas.cpp">
       <Filter>vis</Filter>
     </ClCompile>
-    <ClCompile Include="huffman.cpp" />
     <ClCompile Include="Lz77Compressor.cpp">
       <Filter>data\enc</Filter>
+    </ClCompile>
+    <ClCompile Include="huffman.cpp">
+      <Filter>data</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
