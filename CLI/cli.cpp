@@ -113,12 +113,6 @@ int entry(std::vector<std::string>&& args, bool)
 		}
 #endif
 
-		if (subcommand == "datareflection")
-		{
-			cli_datareflection();
-			return 0;
-		}
-
 #if !SOUP_WASM
 		if (subcommand == "dhcp")
 		{

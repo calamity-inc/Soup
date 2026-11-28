@@ -13,7 +13,6 @@
     <ClCompile Include="cli_morse.cpp" />
     <ClCompile Include="cli_ircserver.cpp" />
     <ClCompile Include="cli_dnsserver.cpp" />
-    <ClCompile Include="cli_datareflection.cpp" />
     <ClCompile Include="cli_chatgpt.cpp" />
     <ClCompile Include="cli_keyboard.cpp" />
     <ClCompile Include="cli_mesh.cpp" />

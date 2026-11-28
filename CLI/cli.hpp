@@ -12,7 +12,6 @@ int cli_cat2json(size_t argc, std::string* argv);
 #if !SOUP_WASM || SOUP_EMSCRIPTEN
 void cli_chatgpt(size_t argc, std::string* argv);
 #endif
-void cli_datareflection();
 #if !SOUP_WASM
 void cli_dig(size_t argc, std::string* argv);
 void cli_dnsserver(size_t argc, std::string* argv);

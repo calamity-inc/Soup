@@ -1193,24 +1193,6 @@
     <ClInclude Include="StringPool.hpp">
       <Filter>data\container</Filter>
     </ClInclude>
-    <ClInclude Include="drData.hpp">
-      <Filter>data\reflection</Filter>
-    </ClInclude>
-    <ClInclude Include="drString.hpp">
-      <Filter>data\reflection</Filter>
-    </ClInclude>
-    <ClInclude Include="drDatetime.hpp">
-      <Filter>data\reflection</Filter>
-    </ClInclude>
-    <ClInclude Include="drInt.hpp">
-      <Filter>data\reflection</Filter>
-    </ClInclude>
-    <ClInclude Include="drAdaptor.hpp">
-      <Filter>data\reflection</Filter>
-    </ClInclude>
-    <ClInclude Include="drJsonObject.hpp">
-      <Filter>data\reflection</Filter>
-    </ClInclude>
     <ClInclude Include="CidrSubnetInterface.hpp">
       <Filter>net\cidr\interface</Filter>
     </ClInclude>
@@ -1225,9 +1207,6 @@
     </ClInclude>
     <ClInclude Include="WeakRef.hpp">
       <Filter>mem</Filter>
-    </ClInclude>
-    <ClInclude Include="drIpAddr.hpp">
-      <Filter>data\reflection</Filter>
     </ClInclude>
     <ClInclude Include="Fiber.hpp">
       <Filter>os</Filter>
@@ -2242,18 +2221,6 @@
     <ClCompile Include="dnsCacheResolver.cpp">
       <Filter>net\dns</Filter>
     </ClCompile>
-    <ClCompile Include="drDatetime.cpp">
-      <Filter>data\reflection</Filter>
-    </ClCompile>
-    <ClCompile Include="drData.cpp">
-      <Filter>data\reflection</Filter>
-    </ClCompile>
-    <ClCompile Include="drString.cpp">
-      <Filter>data\reflection</Filter>
-    </ClCompile>
-    <ClCompile Include="drJsonObject.cpp">
-      <Filter>data\reflection</Filter>
-    </ClCompile>
     <ClCompile Include="CidrSubnetInterface.cpp">
       <Filter>net\cidr\interface</Filter>
     </ClCompile>
@@ -2733,9 +2700,6 @@
     </Filter>
     <Filter Include="data\regex\constraints">
       <UniqueIdentifier>{56f8c494-c165-4643-91ae-3b1a1f7122b4}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="data\reflection">
-      <UniqueIdentifier>{9521e71a-b92c-4612-918e-b721d28ff517}</UniqueIdentifier>
     </Filter>
     <Filter Include="net\cidr\interface">
       <UniqueIdentifier>{fa30efdc-f50f-4704-9a3b-16c74b58f622}</UniqueIdentifier>
