@@ -970,6 +970,7 @@
     <ClInclude Include="lookup3.hpp" />
     <ClInclude Include="Lz77Compressor.hpp" />
     <ClInclude Include="lzf.hpp" />
+    <ClInclude Include="lzma.hpp" />
     <ClInclude Include="md5.hpp" />
     <ClInclude Include="memAllocating.hpp" />
     <ClInclude Include="memHistogram.hpp" />
@@ -1510,6 +1511,7 @@
     <ClCompile Include="lookup3.cpp" />
     <ClCompile Include="lzf.cpp" />
     <ClCompile Include="Lz77Compressor.cpp" />
+    <ClCompile Include="lzma.cpp" />
     <ClCompile Include="md5.cpp" />
     <ClCompile Include="Rc4State.cpp" />
     <ClCompile Include="RegexConstraint.cpp" />

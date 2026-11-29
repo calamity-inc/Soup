@@ -1686,6 +1686,9 @@
     <ClInclude Include="HammingCode.hpp">
       <Filter>data\enc</Filter>
     </ClInclude>
+    <ClInclude Include="lzma.hpp">
+      <Filter>data\enc</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Bytepatch.cpp">
@@ -2517,6 +2520,9 @@
       <Filter>data\enc</Filter>
     </ClCompile>
     <ClCompile Include="HammingCode.cpp">
+      <Filter>data\enc</Filter>
+    </ClCompile>
+    <ClCompile Include="lzma.cpp">
       <Filter>data\enc</Filter>
     </ClCompile>
   </ItemGroup>
