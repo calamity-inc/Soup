@@ -899,9 +899,6 @@
       <Filter>util</Filter>
     </ClInclude>
     <ClInclude Include="..\bindings\soup.h" />
-    <ClInclude Include="InquiryLang.hpp">
-      <Filter>lang</Filter>
-    </ClInclude>
     <ClInclude Include="cbCmd.hpp">
       <Filter>ling\chatbot</Filter>
     </ClInclude>
@@ -2118,9 +2115,6 @@
       <Filter>util\string</Filter>
     </ClCompile>
     <ClCompile Include="soup.cpp" />
-    <ClCompile Include="InquiryLang.cpp">
-      <Filter>lang</Filter>
-    </ClCompile>
     <ClCompile Include="Chatbot.cpp">
       <Filter>ling\chatbot</Filter>
     </ClCompile>

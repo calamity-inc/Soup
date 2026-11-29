@@ -1132,7 +1132,6 @@
     <ClInclude Include="WeakRef.hpp" />
     <ClInclude Include="WebSocket.hpp" />
     <ClInclude Include="WebSocketConnection.hpp" />
-    <ClInclude Include="InquiryLang.hpp" />
     <ClInclude Include="IntStruct.hpp" />
     <ClInclude Include="IpGroups.hpp" />
     <ClInclude Include="Ipv6Maths.hpp" />
@@ -1519,7 +1518,6 @@
     <ClCompile Include="HttpRequestTask.cpp" />
     <ClCompile Include="hwGamepad.cpp" />
     <ClCompile Include="Hwid.cpp" />
-    <ClCompile Include="InquiryLang.cpp" />
     <ClCompile Include="IpcSocket.cpp" />
     <ClCompile Include="irExpression.cpp" />
     <ClCompile Include="irModule.cpp" />
