@@ -315,4 +315,99 @@ NAMESPACE_SOUP
 		uint32_t i = this->wpos >= dist ? this->wpos - dist : this->wsize - dist + this->wpos;
 		return this->win[i];
 	}
+
+	bool lzma::Encoder::encodeNoLZ(const uint8_t* data, size_t size) noexcept
+	{
+		constexpr const size_t lit_count = (size_t)0x300 << (LC + LP);
+		prob_t lit_probs[lit_count]; // 12 KiB
+		// Since we never emit a match, the LZMA state machine stays in state 0
+		prob_t is_match[1 << 4]; // [posState] for state 0
+
+		for (auto& v : lit_probs) { v = PROB_INIT; }
+		for (auto& v : is_match) { v = PROB_INIT; }
+
+		// Write header
+		{ uint8_t b = (PB * 5 + LP) * 9 + LC; SOUP_RETHROW_FALSE(this->w.u8(b)); }
+		SOUP_RETHROW_FALSE(this->w.skip(4)); // dict_size
+		{ uint64_t v = size; SOUP_RETHROW_FALSE(this->w.u64_le(v)); }
+
+		constexpr const uint32_t pos_mask = (1u << PB) - 1;
+		constexpr const uint32_t lp_mask = (1u << LP) - 1;
+		uint8_t prev = 0;
+
+		for (size_t pos = 0; pos != size; ++pos)
+		{
+			uint8_t byte = data[pos];
+			uint32_t pos_state = (uint32_t)pos & pos_mask;
+
+			SOUP_RETHROW_FALSE(encodeBit(is_match[pos_state], false)); // LIT
+
+			// Pick literal probability set from context
+			uint32_t lit_state = (((uint32_t)pos & lp_mask) << LC) + (prev >> (8 - LC));
+			prob_t* probs = lit_probs + (size_t)0x300 * lit_state;
+
+			// Encode 8 bits MSB-first through a binary tree
+			uint32_t sym = 1;
+			for (int i = 7; i >= 0; i--)
+			{
+				bool bit = (byte >> i) & 1;
+				SOUP_RETHROW_FALSE(encodeBit(probs[sym], bit));
+				sym = (sym << 1) | bit;
+			}
+
+			prev = byte;
+		}
+
+		return flush();
+	}
+
+	bool lzma::Encoder::encodeBit(prob_t& p, bool bit) noexcept
+	{
+		uint32_t bound = (this->range >> PROB_BITS) * p;
+		if (!bit)
+		{
+			this->range = bound;
+			p += ((1u << PROB_BITS) - p) >> MOVE_BITS;
+		}
+		else
+		{
+			this->low += bound;
+			this->range -= bound;
+			p -= p >> MOVE_BITS;
+		}
+		while (this->range < TOP_VALUE)
+		{
+			this->range <<= 8;
+			SOUP_RETHROW_FALSE(this->shiftLow());
+		}
+		return true;
+	}
+
+	bool lzma::Encoder::shiftLow() noexcept
+	{
+		if ((uint32_t)this->low < 0xFF000000u || (this->low >> 32) != 0)
+		{
+			uint8_t carry = (uint8_t)(this->low >> 32);
+			uint8_t temp = this->cache;
+			do
+			{
+				uint8_t b = temp + carry;
+				SOUP_RETHROW_FALSE(this->w.u8(b));
+				temp = 0xFF;
+			} while (--this->cache_size != 0);
+			this->cache = (uint8_t)((this->low >> 24) & 0xFF);
+		}
+		this->cache_size++;
+		this->low = (this->low & 0x00FFFFFFu) << 8;
+		return true;
+	}
+
+	bool lzma::Encoder::flush() noexcept
+	{
+		for (int i = 0; i != 5; ++i)
+		{
+			SOUP_RETHROW_FALSE(shiftLow());
+		}
+		return true;
+	}
 }

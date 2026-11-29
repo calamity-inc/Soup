@@ -115,5 +115,31 @@ NAMESPACE_SOUP
 			void win_put(uint8_t b);
 			[[nodiscard]] uint8_t win_get(uint32_t dist);
 		};
+
+		struct Encoder
+		{
+			static constexpr auto LC = 3;
+			static constexpr auto LP = 0;
+			static constexpr auto PB = 2;
+
+			/* range encoder */
+			Writer& w;
+			uint64_t low = 0;
+			uint32_t range = 0xFFFFFFFFu;
+			uint8_t  cache = 0;
+			uint64_t cache_size = 1;
+
+			Encoder(Writer& w)
+				: w(w)
+			{
+			}
+
+			// Only emits LIT packets, so the only "compression" is from LZMA's probability coding.
+			bool encodeNoLZ(const uint8_t* data, size_t size) noexcept;
+
+			[[nodiscard]] bool encodeBit(prob_t& p, bool bit) noexcept;
+			[[nodiscard]] bool shiftLow() noexcept;
+			[[nodiscard]] bool flush() noexcept;
+		};
 	};
 }
