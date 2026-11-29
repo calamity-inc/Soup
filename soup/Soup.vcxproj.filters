@@ -829,9 +829,6 @@
     <ClInclude Include="base40.hpp">
       <Filter>data\enc</Filter>
     </ClInclude>
-    <ClInclude Include="HammingCode.hpp">
-      <Filter>data</Filter>
-    </ClInclude>
     <ClInclude Include="bitutil.hpp">
       <Filter>data\bit</Filter>
     </ClInclude>
@@ -973,9 +970,6 @@
     </ClInclude>
     <ClInclude Include="audSound.hpp">
       <Filter>audio</Filter>
-    </ClInclude>
-    <ClInclude Include="morse.hpp">
-      <Filter>data</Filter>
     </ClInclude>
     <ClInclude Include="aud_common.hpp">
       <Filter>audio</Filter>
@@ -1677,14 +1671,20 @@
     <ClInclude Include="ACanvas.hpp">
       <Filter>vis</Filter>
     </ClInclude>
-    <ClInclude Include="huffman.hpp">
-      <Filter>data</Filter>
-    </ClInclude>
     <ClInclude Include="Lz77Compressor.hpp">
       <Filter>data\enc</Filter>
     </ClInclude>
     <ClInclude Include="ZipCompressionMethod.hpp">
       <Filter>io\zip</Filter>
+    </ClInclude>
+    <ClInclude Include="morse.hpp">
+      <Filter>data\enc</Filter>
+    </ClInclude>
+    <ClInclude Include="huffman.hpp">
+      <Filter>data\enc</Filter>
+    </ClInclude>
+    <ClInclude Include="HammingCode.hpp">
+      <Filter>data\enc</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -2087,9 +2087,6 @@
     <ClCompile Include="memVft.cpp">
       <Filter>mem\vft</Filter>
     </ClCompile>
-    <ClCompile Include="HammingCode.cpp">
-      <Filter>data</Filter>
-    </ClCompile>
     <ClCompile Include="bitutil.cpp">
       <Filter>data\bit</Filter>
     </ClCompile>
@@ -2135,9 +2132,6 @@
     </ClCompile>
     <ClCompile Include="audMixer.cpp">
       <Filter>audio</Filter>
-    </ClCompile>
-    <ClCompile Include="morse.cpp">
-      <Filter>data</Filter>
     </ClCompile>
     <ClCompile Include="audWav.cpp">
       <Filter>audio</Filter>
@@ -2516,8 +2510,14 @@
     <ClCompile Include="Lz77Compressor.cpp">
       <Filter>data\enc</Filter>
     </ClCompile>
+    <ClCompile Include="morse.cpp">
+      <Filter>data\enc</Filter>
+    </ClCompile>
     <ClCompile Include="huffman.cpp">
-      <Filter>data</Filter>
+      <Filter>data\enc</Filter>
+    </ClCompile>
+    <ClCompile Include="HammingCode.cpp">
+      <Filter>data\enc</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
