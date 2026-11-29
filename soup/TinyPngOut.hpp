@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 #include "fwd.hpp"
 
@@ -32,6 +33,7 @@ NAMESPACE_SOUP
 
 	/*
 	 * Takes image pixel data in raw RGB8.8.8 format and writes a PNG file to a byte output stream.
+	 * The scanlines are buffered and compressed with deflate::compress once the last pixel has been written.
 	 */
 	class TinyPngOut
 	{
@@ -40,12 +42,9 @@ NAMESPACE_SOUP
 		const uint32_t height;
 		uint32_t lineSize;  // Measured in bytes, equal to (width * 3 + 1)
 		Writer& output;
-		uint32_t positionX;      // Next byte index in current line
-		uint32_t positionY;      // Line index of next byte
-		uint32_t uncompRemain;   // Number of uncompressed bytes remaining
-		uint16_t deflateFilled;  // Bytes filled in the current block (0 <= n < DEFLATE_MAX_BLOCK_SIZE)
-		uint32_t crc;    // Primarily for IDAT chunk
-		uint32_t adler;  // For DEFLATE data within IDAT
+		uint32_t positionX;  // Next byte index in current line
+		uint32_t positionY;  // Line index of next byte
+		std::string raw;     // Filtered scanlines (uncompressed IDAT data), buffered until the image is complete
 
 	public:
 		/*
@@ -61,8 +60,7 @@ NAMESPACE_SOUP
 		void write(const uint8_t* pixels, size_t count);
 
 	private:
-		void updateCrc(const uint8_t* data, size_t size);
-		void updateAdler(const uint8_t* data, size_t size);
+		void finish();
 
 		template <size_t N>
 		void write(const uint8_t(&data)[N])
@@ -71,7 +69,5 @@ NAMESPACE_SOUP
 		}
 
 		static void putBigUint32(uint32_t val, uint8_t arr[4]);
-
-		static constexpr uint16_t DEFLATE_MAX_BLOCK_SIZE = UINT16_C(65535);
 	};
 }
