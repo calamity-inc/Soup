@@ -1,0 +1,9 @@
+<img>
+<script src="libsoup.js"></script>
+<script type="module">
+	const soup = await libsoup();
+	
+	const generate_qrcode_uri = soup.cwrap("generate_qrcode_uri", "string", ["string", "number", "number", "number", "number", "number"]);
+
+	document.querySelector("img").src = generate_qrcode_uri("https://soup.do/#hello", 0, 4, 0xffffff, 0x000000, 4);
+</script>

@@ -1,0 +1,6 @@
+local ffi = require "pluto:ffi"
+local soup = ffi.open("soup")
+
+local generate_qrcode_uri = soup:wrap("str", "generate_qrcode_uri", "str", "i32", "i32", "i32", "i32", "i32")
+
+print(generate_qrcode_uri("https://soup.do/#hello", 0, 4, 0xffffff, 0x000000, 4))

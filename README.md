@@ -32,7 +32,3 @@ Once you have Soup included in your project, you have a truly ridiculous amount 
 - [RSA](docs/cpp/rsa.md)
 
 If anything seems unclear, feel free to dig into the code or [ask a question](https://github.com/calamity-inc/Soup/issues/new).
-
----
-
-If you're looking to use Soup from a language other than C++, have a look at [the bindings](https://github.com/calamity-inc/Soup/tree/senpai/bindings).

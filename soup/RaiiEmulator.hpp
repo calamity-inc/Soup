@@ -8,7 +8,7 @@
 
 NAMESPACE_SOUP
 {
-	// For when your "favourite" web scripting language is missing important OOP features.
+	// Helps prevent memory leaks, use-after-free, double-free, etc.
 	struct RaiiEmulator
 	{
 		struct Object

@@ -1,8 +1,8 @@
 .vs/
 bin/
+bindings/libsoup.js
+bindings/libsoup.wasm
 int/
-web/libsoup.js
-web/libsoup.wasm
 *.exe
 *.lib
 *.pdb

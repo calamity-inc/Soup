@@ -1,0 +1,5 @@
+require ../soup
+name soup
+dynamic
+arg -DSOUP_STANDALONE
++../soup/soup.cpp
