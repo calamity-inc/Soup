@@ -1683,6 +1683,9 @@
     <ClInclude Include="Lz77Compressor.hpp">
       <Filter>data\enc</Filter>
     </ClInclude>
+    <ClInclude Include="ZipCompressionMethod.hpp">
+      <Filter>io\zip</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Bytepatch.cpp">

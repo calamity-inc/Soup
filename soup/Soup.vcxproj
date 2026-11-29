@@ -1425,6 +1425,7 @@
     <ClInclude Include="x64.hpp" />
     <ClInclude Include="xml.hpp" />
     <ClInclude Include="YubikeyValidator.hpp" />
+    <ClInclude Include="ZipCompressionMethod.hpp" />
     <ClInclude Include="ZipIndexedFile.hpp" />
     <ClInclude Include="ZipFileCommon.hpp" />
     <ClInclude Include="ZipReader.hpp" />

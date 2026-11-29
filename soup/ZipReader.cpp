@@ -4,6 +4,7 @@
 #include "Exception.hpp"
 #include "Reader.hpp"
 #include "ZipCentralDirectoryFile.hpp"
+#include "ZipCompressionMethod.hpp"
 #include "ZipEndOfCentralDirectory.hpp"
 #include "ZipLocalFileHeader.hpp"
 
@@ -124,11 +125,11 @@ NAMESPACE_SOUP
 			ZipLocalFileHeader lfh;
 			if (lfh.read(is))
 			{
-				if (lfh.common.compression_method == 0) // Store
+				if (lfh.common.compression_method == ZCM_STORE)
 				{
 					is.str(lfh.common.compressed_size, ret);
 				}
-				else if (lfh.common.compression_method == 8) // Deflate
+				else if (lfh.common.compression_method == ZCM_DEFLATE)
 				{
 					// Use uncompressed_size from central directory if we have it
 					if (uncompressed_size)
