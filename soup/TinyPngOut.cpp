@@ -8,11 +8,12 @@
 
 NAMESPACE_SOUP
 {
-	TinyPngOut::TinyPngOut(uint32_t w, uint32_t h, Writer& out)
+	TinyPngOut::TinyPngOut(uint32_t w, uint32_t h, Writer& out, uint_fast8_t compression_level)
 		: width(w),
 		height(h),
-		lineSize(0),
 		output(out),
+		compression_level(compression_level),
+		lineSize(0),
 		positionX(0),
 		positionY(0)
 	{
@@ -88,7 +89,7 @@ NAMESPACE_SOUP
 	void TinyPngOut::finish()
 	{
 		// Compress the whole filtered image as a zlib stream
-		std::string compressed = deflate::compress(raw.data(), raw.size(), 6, deflate::WT_ZLIB);
+		std::string compressed = deflate::compress(raw.data(), raw.size(), compression_level, deflate::WT_ZLIB);
 		std::string().swap(raw); // Release the uncompressed buffer
 
 		SOUP_ASSERT(compressed.size() <= static_cast<size_t>(INT32_MAX)); // Compressed image too large for a PNG chunk?

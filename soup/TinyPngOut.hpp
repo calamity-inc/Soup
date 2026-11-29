@@ -40,8 +40,9 @@ NAMESPACE_SOUP
 	private:
 		const uint32_t width;
 		const uint32_t height;
-		uint32_t lineSize;  // Measured in bytes, equal to (width * 3 + 1)
 		Writer& output;
+		const uint_fast8_t compression_level;
+		uint32_t lineSize;   // Measured in bytes, equal to (width * 3 + 1)
 		uint32_t positionX;  // Next byte index in current line
 		uint32_t positionY;  // Line index of next byte
 		std::string raw;     // Filtered scanlines (uncompressed IDAT data), buffered until the image is complete
@@ -52,7 +53,7 @@ NAMESPACE_SOUP
 		 * TinyPngOut will leave the output stream still open once it finishes writing the PNG file data.
 		 * Throws an exception if the dimensions exceed certain limits (e.g. w * h > 700 million).
 		 */
-		explicit TinyPngOut(uint32_t w, uint32_t h, Writer& out);
+		explicit TinyPngOut(uint32_t w, uint32_t h, Writer& out, uint_fast8_t compression_level/*0..9*/ = 6);
 		TinyPngOut(const TinyPngOut& other) = delete;
 		TinyPngOut(TinyPngOut&& other) = default;
 
