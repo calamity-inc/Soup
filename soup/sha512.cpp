@@ -88,7 +88,7 @@ NAMESPACE_SOUP
 		uint64_t w[MESSAGE_SCHEDULE_LEN];
 		for (size_t i = 0; i != BLOCK_BYTES / 8; ++i)
 		{
-			w[i] = Endianness::invert(reinterpret_cast<const uint64_t*>(buffer)[i]);
+			w[i] = Endianness::toBig(reinterpret_cast<const uint64_t*>(buffer)[i]);
 		}
 		for (size_t j = 16; j != MESSAGE_SCHEDULE_LEN; ++j)
 		{
