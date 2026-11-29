@@ -1067,13 +1067,15 @@ NAMESPACE_SOUP
 
 	std::string deflate::compress(const void* data, size_t size, uint_fast8_t level, WrapperType wt)
 	{
-		auto compressed = compressRaw(data, size, level, wt);
-		if (compressed.size() > encodeUncompressed_size(size, wt))
+		SOUP_IF_LIKELY (level != 0)
 		{
-			// Well, that was a waste.
-			compressed = encodeUncompressed(data, size, wt);
+			auto compressed = compressRaw(data, size, level, wt);
+			SOUP_IF_LIKELY (compressed.size() < encodeUncompressed_size(size, wt))
+			{
+				return compressed;
+			}
 		}
-		return compressed;
+		return encodeUncompressed(data, size, wt);
 	}
 
 	std::string deflate::compressRaw(const void* data, size_t size, uint_fast8_t level, WrapperType wt)

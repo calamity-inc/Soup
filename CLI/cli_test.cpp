@@ -557,6 +557,9 @@ static void unit_data()
 			std::string text = "Have you ever had a dream that you, um, you had, your, you- you could, you’ll do, you- you wants, you, you could do so, you- you’ll do, you could- you, you want, you want him to do you so much you could do anything?";
 			assert(deflate::decompress(deflate::compress(text)).decompressed == text);
 
+			// deflate::compress with level=0 is identical to deflate::encodeUncompressed
+			assert(deflate::compress(text, 0).size() == deflate::encodeUncompressed_size(text.size()));
+
 			// Sometimes static huffman coding is better than dynamic.
 			text = "ABCD";
 			std::string compressed = deflate::compress(text);

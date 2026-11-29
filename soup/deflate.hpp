@@ -75,8 +75,8 @@ NAMESPACE_SOUP
 		};
 
 		// Almost as good as 7z :^)
-		[[nodiscard]] static std::string compress(const std::string& data, uint_fast8_t level/*1..9*/ = 6, WrapperType wt = WT_DEFLATE) { return compress(data.data(), data.size(), level, wt); }
-		[[nodiscard]] static std::string compress(const void* data, size_t size, uint_fast8_t level/*1..9*/ = 6, WrapperType wt = WT_DEFLATE);
+		[[nodiscard]] static std::string compress(const std::string& data, uint_fast8_t level/*0..9*/ = 6, WrapperType wt = WT_DEFLATE) { return compress(data.data(), data.size(), level, wt); }
+		[[nodiscard]] static std::string compress(const void* data, size_t size, uint_fast8_t level/*0..9*/ = 6, WrapperType wt = WT_DEFLATE);
 
 		// Only attempts lz77 + huffman coding without considering cases where uncompressed is better.
 		[[nodiscard]] static std::string compressRaw(const std::string& data, uint_fast8_t level/*1..9*/ = 6, WrapperType wt = WT_DEFLATE) { return compressRaw(data.data(), data.size(), level, wt); }
