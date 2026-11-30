@@ -1133,7 +1133,7 @@ NAMESPACE_SOUP
 		SOUP_MOVE_RETURN(sw.data);
 	}
 
-	std::string deflate::compressHuffman(const uint8_t* data, size_t size, WrapperType wt)
+	std::string deflate::compressHuffman(const uint8_t* data, size_t size, WrapperType wt) SOUP_EXCAL
 	{
 		size_t frequencies[257];
 		memset(frequencies, 0, sizeof(frequencies));
@@ -1148,9 +1148,9 @@ NAMESPACE_SOUP
 		lengths[257] = 0;
 
 		// Build the literals/lengths tree
-		SOUP_ASSERT(huffman_lengths(lengths, frequencies, 257) <= 15);
+		huffman::lengths(lengths, frequencies, 257, 15);
 		uint16_t codes[257];
-		huffman_codes(codes, lengths, 257);
+		huffman::codes(codes, lengths, 257);
 		/*for (uint_fast16_t i = 0; i != 257; ++i)
 		{
 			std::cout << (int)i << ": " << string::binary(codes[i]) << ", " << (int)lengths[i] << "\n";
@@ -1188,13 +1188,13 @@ NAMESPACE_SOUP
 		SOUP_MOVE_RETURN(sw.data);
 	}
 
-	void deflate::writeZlibHeader(StringWriter& sw)
+	void deflate::writeZlibHeader(StringWriter& sw) noexcept
 	{
 		sw.data.push_back(0x78);
 		sw.data.push_back(0x01);
 	}
 
-	void deflate::writeGzipHeader(StringWriter& sw)
+	void deflate::writeGzipHeader(StringWriter& sw) noexcept
 	{
 		sw.data.push_back(0x1f);
 		sw.data.push_back(0x8bu);
@@ -1208,13 +1208,13 @@ NAMESPACE_SOUP
 		sw.data.push_back(0x03);
 	}
 
-	void deflate::writeZlibFooter(Writer& w, const void* uncompressed_data, size_t uncompressed_size)
+	void deflate::writeZlibFooter(Writer& w, const void* uncompressed_data, size_t uncompressed_size) noexcept
 	{
 		uint32_t hash = adler32::hash(uncompressed_data, uncompressed_size);
 		w.u32_be(hash);
 	}
 
-	void deflate::writeGzipFooter(Writer& w, const void* uncompressed_data, size_t uncompressed_size)
+	void deflate::writeGzipFooter(Writer& w, const void* uncompressed_data, size_t uncompressed_size) noexcept
 	{
 		uint32_t dw = crc32::hash(static_cast<const uint8_t*>(uncompressed_data), uncompressed_size);
 		w.u32_le(dw);
@@ -1259,14 +1259,14 @@ NAMESPACE_SOUP
 		uint16_t codes[286 + 32];
 
 		uint8_t* const litlen_lengths = &lengths[0];
-		SOUP_ASSERT(huffman_lengths(litlen_lengths, litlen_weights, litlen_size) <= 15);
+		huffman::lengths(litlen_lengths, litlen_weights, litlen_size, 15);
 		uint16_t* const litlen_codes = &codes[0];
-		huffman_codes(litlen_codes, litlen_lengths, litlen_size);
+		huffman::codes(litlen_codes, litlen_lengths, litlen_size);
 
 		uint8_t* const dist_lengths = &lengths[litlen_size];
-		SOUP_ASSERT(huffman_lengths(dist_lengths, dist_weights, dist_size) <= 15);
+		huffman::lengths(dist_lengths, dist_weights, dist_size, 15);
 		uint16_t* const dist_codes = &codes[litlen_size];
-		huffman_codes(dist_codes, dist_lengths, dist_size);
+		huffman::codes(dist_codes, dist_lengths, dist_size);
 
 		BitWriter bw(&w);
 		writeDynamicHuffmanHeader(bw, lengths, litlen_size, dist_size, bfinal);
@@ -1284,7 +1284,7 @@ NAMESPACE_SOUP
 		}
 	}
 
-	void deflate::encodeStatic(Writer& w, const void* data, size_t size, bool bfinal)
+	void deflate::encodeStatic(Writer& w, const void* data, size_t size, bool bfinal) noexcept
 	{
 		uint8_t litlen_lengths[288];
 		uint16_t litlen_codes[288];
@@ -1385,7 +1385,7 @@ NAMESPACE_SOUP
 		return out;
 	}
 
-	void deflate::writeDynamicHuffmanHeader(BitWriter& bw, uint8_t lengths[], uint_fast16_t litlen_size, uint_fast16_t dist_size, bool bfinal)
+	void deflate::writeDynamicHuffmanHeader(BitWriter& bw, uint8_t lengths[], uint_fast16_t litlen_size, uint_fast16_t dist_size, bool bfinal) SOUP_EXCAL
 	{
 		bw.b(bfinal); // BFINAL
 		bw.u8(2, 2); // BTYPE = 10 (dynamic huffman)
@@ -1451,9 +1451,9 @@ NAMESPACE_SOUP
 			++rle_freq[r.sym];
 		}
 		uint8_t rle_lengths[19];
-		SOUP_ASSERT(huffman_lengths(rle_lengths, rle_freq, 19) <= 7);
+		huffman::lengths(rle_lengths, rle_freq, 19, 7);
 		uint16_t rle_codes[19];
-		huffman_codes(rle_codes, rle_lengths, 19);
+		huffman::codes(rle_codes, rle_lengths, 19);
 
 		uint8_t hclen = 19;
 		while (hclen > 4 && rle_lengths[code_len_syms[hclen - 1]] == 0)
@@ -1488,7 +1488,7 @@ NAMESPACE_SOUP
 		}
 	}
 
-	void deflate::writeHuffmanBody(BitWriter& bw, const void* data, size_t size, const uint8_t litlen_lengths[], const uint16_t litlen_codes[], const uint8_t dist_lengths[], const uint16_t dist_codes[])
+	void deflate::writeHuffmanBody(BitWriter& bw, const void* data, size_t size, const uint8_t litlen_lengths[], const uint16_t litlen_codes[], const uint8_t dist_lengths[], const uint16_t dist_codes[]) noexcept
 	{
 		for (MemoryRefReader r(data, size); r.hasMore(); )
 		{

@@ -13,7 +13,7 @@ NAMESPACE_SOUP
 		uint16_t buffer = 0;
 		uint8_t bit_idx = 0;
 
-		BitWriter(Writer* w)
+		BitWriter(Writer* w) noexcept
 			: w(w)
 		{
 		}
@@ -28,7 +28,7 @@ NAMESPACE_SOUP
 			return bit_idx == 0;
 		}
 
-		bool finishByte()
+		bool finishByte() noexcept
 		{
 			uint8_t byte = buffer & 0xff;
 			buffer = 0;
@@ -37,7 +37,7 @@ NAMESPACE_SOUP
 		}
 
 	protected:
-		bool commitByte()
+		bool commitByte() noexcept
 		{
 			uint8_t byte = buffer & 0xff;
 			buffer >>= 8;
@@ -47,7 +47,7 @@ NAMESPACE_SOUP
 
 	public:
 		template <typename T>
-		bool t(uint8_t bits, T val)
+		bool t(uint8_t bits, T val) noexcept
 		{
 			while (bits > 8)
 			{
@@ -68,7 +68,7 @@ NAMESPACE_SOUP
 			return bit_idx != 8 || commitByte();
 		}
 
-		bool u8(uint8_t bits, uint8_t val)
+		bool u8(uint8_t bits, uint8_t val) noexcept
 		{
 			if (bits > 8)
 			{

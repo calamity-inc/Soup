@@ -4,7 +4,7 @@
 
 NAMESPACE_SOUP
 {
-	void huffman_codes(uint16_t codes[], const uint8_t lengths[], uint_fast16_t num_symbols) noexcept
+	void huffman::codes(uint16_t codes[], const uint8_t lengths[], uint_fast16_t num_symbols) noexcept
 	{
 		constexpr uint_fast16_t MAX_LENGTH = 15;
 
