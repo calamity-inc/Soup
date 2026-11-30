@@ -35,7 +35,7 @@ NAMESPACE_SOUP
 			return true;
 		}
 
-		virtual const void* getMemoryView(size_t size) const noexcept { return nullptr; }
+		[[nodiscard]] virtual const void* getMemoryView(size_t size) const noexcept { return nullptr; }
 
 		// Variable-length 64-bit integer codings that take at most 9 bytes. (https://github.com/calamity-inc/u64_dyn)
 		bool u64_dyn(uint64_t& v) noexcept;

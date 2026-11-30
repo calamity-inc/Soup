@@ -77,7 +77,7 @@ NAMESPACE_SOUP
 			offset = size;
 		}
 
-		const void* getMemoryView(size_t size) const noexcept final
+		[[nodiscard]] const void* getMemoryView(size_t size) const noexcept final
 		{
 			if (this->offset + size <= this->size)
 			{
