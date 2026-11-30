@@ -1689,6 +1689,9 @@
     <ClInclude Include="lzma.hpp">
       <Filter>data\enc</Filter>
     </ClInclude>
+    <ClInclude Include="bpe.hpp">
+      <Filter>data\enc</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Bytepatch.cpp">
@@ -2523,6 +2526,9 @@
       <Filter>data\enc</Filter>
     </ClCompile>
     <ClCompile Include="lzma.cpp">
+      <Filter>data\enc</Filter>
+    </ClCompile>
+    <ClCompile Include="bpe.cpp">
       <Filter>data\enc</Filter>
     </ClCompile>
   </ItemGroup>

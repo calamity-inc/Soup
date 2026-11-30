@@ -896,6 +896,7 @@
     <ClInclude Include="bit.hpp" />
     <ClInclude Include="BitString.hpp" />
     <ClInclude Include="BitWriter.hpp" />
+    <ClInclude Include="bpe.hpp" />
     <ClInclude Include="Buffer.hpp" />
     <ClInclude Include="BufferRefWriter.hpp" />
     <ClInclude Include="BufferWriter.hpp" />
@@ -1462,6 +1463,7 @@
     <ClCompile Include="Bigint.cpp" />
     <ClCompile Include="BitReader.cpp" />
     <ClCompile Include="bitutil.cpp" />
+    <ClCompile Include="bpe.cpp" />
     <ClCompile Include="CallsiteHook.cpp" />
     <ClCompile Include="CompactDetourHook.cpp" />
     <ClCompile Include="crc32c.cpp" />
