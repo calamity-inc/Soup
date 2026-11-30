@@ -894,6 +894,7 @@
     <ClInclude Include="BCanvas.hpp" />
     <ClInclude Include="Benchmark.hpp" />
     <ClInclude Include="bit.hpp" />
+    <ClInclude Include="BitReaderBase.hpp" />
     <ClInclude Include="BitString.hpp" />
     <ClInclude Include="BitWriter.hpp" />
     <ClInclude Include="bpe.hpp" />
@@ -975,6 +976,7 @@
     <ClInclude Include="md5.hpp" />
     <ClInclude Include="memAllocating.hpp" />
     <ClInclude Include="memHistogram.hpp" />
+    <ClInclude Include="MemoryBitReader.hpp" />
     <ClInclude Include="MemoryMappedMap.hpp" />
     <ClInclude Include="MemoryMappedRangeMap.hpp" />
     <ClInclude Include="memStlAllocator.hpp" />

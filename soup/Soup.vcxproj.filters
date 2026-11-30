@@ -1692,6 +1692,12 @@
     <ClInclude Include="bpe.hpp">
       <Filter>data\enc</Filter>
     </ClInclude>
+    <ClInclude Include="MemoryBitReader.hpp">
+      <Filter>io\bits</Filter>
+    </ClInclude>
+    <ClInclude Include="BitReaderBase.hpp">
+      <Filter>io\bits</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Bytepatch.cpp">
