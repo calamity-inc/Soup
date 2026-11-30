@@ -5,6 +5,7 @@
 #include "dnsHeader.hpp"
 #include "dnsQuestion.hpp"
 #include "dnsResource.hpp"
+#include "MemoryRefReader.hpp"
 #include "Socket.hpp"
 #include "string.hpp"
 
@@ -18,9 +19,9 @@ NAMESPACE_SOUP
 	{
 	}
 
-	void dnsServerService::handle(Socket& s, SocketAddr&& addr, std::string&& data)
+	void dnsServerService::handle(Socket& s, SocketAddr&& addr, const std::string& data)
 	{
-		StringReader sr(std::move(data));
+		MemoryRefReader sr(data);
 
 		dnsHeader dh;
 		dh.read(sr);

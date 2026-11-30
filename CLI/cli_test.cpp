@@ -47,9 +47,8 @@
 // io
 #include <BitReader.hpp>
 #include <BitWriter.hpp>
-#include <StringReader.hpp>
-#include <StringWriter.hpp>
 #include <MemoryRefReader.hpp>
+#include <StringWriter.hpp>
 
 // lang
 #include <MathExpr.hpp>
@@ -769,14 +768,15 @@ static void unit_data()
 
 	test("cat", []
 	{
-		StringReader sr("Hello: World");
-		auto tree = cat::parse(sr);
+		MemoryRefReader r("Hello: World", 12);
+		std::string str;
+		auto tree = cat::parse(r);
 		assert(tree);
 		assert(tree->children.size() == 1);
 		assert(tree->children.at(0)->name == "Hello");
 		assert(tree->children.at(0)->value == "World");
 
-		sr = (
+		str = (
 			"Hello: World\n"
 			"Name-only List\n"
 			"\tName-only value\n"
@@ -787,7 +787,8 @@ static void unit_data()
 			"Final\n"
 			"\n"
 		);
-		tree = cat::parse(sr);
+		r = str;
+		tree = cat::parse(r);
 		assert(tree);
 		assert(tree->children.size() == 4);
 		assert(tree->children.at(0)->name == "Hello");
@@ -799,20 +800,22 @@ static void unit_data()
 		assert(tree->children.at(3)->name == "Final");
 		assert(tree->children.at(3)->value.empty());
 
-		sr = ("Colon (\\:): Valid");
-		tree = cat::parse(sr);
+		str = ("Colon (\\:): Valid");
+		r = str;
+		tree = cat::parse(r);
 		assert(tree);
 		assert(tree->children.size() == 1);
 		assert(tree->children.at(0)->name == "Colon (:)");
 		assert(tree->children.at(0)->value == "Valid");
 
-		sr = (
+		str = (
 			"List: With Value\n"
 			"  Child: With Value\n"
 			"  Nesting\n"
 			"    Nesting\n"
 		);
-		tree = cat::parse(sr);
+		r = str;
+		tree = cat::parse(r);
 		assert(tree);
 		assert(tree->children.size() == 1);
 		assert(tree->children.at(0)->name == "List");
@@ -823,27 +826,30 @@ static void unit_data()
 		assert(tree->children.at(0)->children.at(1)->name == "Nesting");
 		assert(tree->children.at(0)->children.at(1)->value.empty());
 
-		sr = " ";
-		tree = cat::parse(sr);
+		str = " ";
+		r = str;
+		tree = cat::parse(r);
 		assert(tree);
 		assert(tree->children.size() == 0);
 
-		sr = (
+		str = (
 			"Some: Value\n"
 			" "
 		);
-		tree = cat::parse(sr);
+		r = str;
+		tree = cat::parse(r);
 		assert(tree);
 		assert(tree->children.size() == 1);
 		assert(tree->children.at(0)->name == "Some");
 		assert(tree->children.at(0)->value == "Value");
 		assert(tree->children.at(0)->children.empty());
 
-		sr = (
+		str = (
 			"Some: Value\n"
 			"Empty:\n" // Notice the lack of space after colon. Normally, ": " is the key-value separator, but in the "empty value" case, the space is optional.
 		);
-		tree = cat::parse(sr);
+		r = str;
+		tree = cat::parse(r);
 		assert(tree);
 		assert(tree->children.size() == 2);
 		assert(tree->children.at(0)->name == "Some");
@@ -851,40 +857,44 @@ static void unit_data()
 		assert(tree->children.at(1)->name == "Empty");
 		assert(tree->children.at(1)->value == "");
 
-		sr = (
+		str = (
 			":\n"
 			"\tNested"
 		);
-		tree = cat::parse(sr);
+		r = str;
+		tree = cat::parse(r);
 		assert(tree);
 		assert(tree->children.size() == 1);
 		assert(tree->children.at(0)->name == "");
 		assert(tree->children.at(0)->children.size() == 1);
 		assert(tree->children.at(0)->children.at(0)->name == "Nested");
 
-		sr = "key:with:colons: cursed, but better than a parse error.";
-		tree = cat::parse(sr);
+		str = "key:with:colons: cursed, but better than a parse error.";
+		r = str;
+		tree = cat::parse(r);
 		assert(tree);
 		assert(tree->children.size() == 1);
 		assert(tree->children.at(0)->name == "key:with:colons");
 		assert(tree->children.at(0)->value == "cursed, but better than a parse error.");
 
 		// An issue that might occur is that an editor automatically indents a line that is otherwise empty. CaT should process this just like an empty line: ignore it.
-		sr = (
+		str = (
 			"List:\n"
 			"\tItem 1\n"
 			"\t\n"
 			"\tItem 2\n"
 		);
-		tree = cat::parse(sr);
+		r = str;
+		tree = cat::parse(r);
 		assert(tree);
 		assert(tree->children.size() == 1);
 		assert(tree->children.at(0)->name == "List");
 		assert(tree->children.at(0)->children.size() == 2);
 
 		// Optional feature: Value escaping.
-		sr = R"(Text: "Look at this backslash: \\\r\nLook at this quote: \"")";
-		tree = cat::parse(sr);
+		str = R"(Text: "Look at this backslash: \\\r\nLook at this quote: \"")";
+		r = str;
+		tree = cat::parse(r);
 		assert(tree);
 		assert(tree->children.size() == 1);
 		assert(tree->children.at(0)->name == "Text");
@@ -1482,7 +1492,7 @@ static void unit_io()
 {
 	test("BitReader", []
 	{
-		StringReader r("\xF0\x0F");
+		MemoryRefReader r("\xF0\x0F", 2);
 		BitReader br(&r);
 		uint8_t b;
 		uint16_t w;
@@ -1492,18 +1502,18 @@ static void unit_io()
 		assert(br.u8(4, b) && b == 0xF);
 		assert(br.u8(4, b) && b == 0x0);
 
-		r = "\xE0\x03";
+		r.setData("\xE0\x03", 2);
 		assert(br.u8(5, b) && b == 0);
 		assert(br.u8(5, b) && b == 0b11111);
 		assert(br.u8(6, b) && b == 0);
 
-		r = "\x01\xCC";
+		r.setData("\x01\xCC", 2);
 		assert(br.u8(1, b) && b == 1);
 		assert(br.u8(1, b) && b == 0);
 		br.finishByte();
 		assert(br.u8(8, b) && b == 0xCC);
 
-		r = "\xCA\xFE\xCA\xFE";
+		r.setData("\xCA\xFE\xCA\xFE", 4);
 		assert(br.peek16() == 0xFECA);
 		assert(r.getPosition() == 2);
 		br.finishByte();
@@ -1549,7 +1559,7 @@ static void unit_io()
 		bw.finishByte();
 		assert(w.data == "\xf4\x01");
 	});
-	test("StringRefReader", []
+	test("MemoryRefReader", []
 	{
 		std::string s = "Hello\nWorld";
 		MemoryRefReader sr(s);
@@ -1578,19 +1588,19 @@ static void unit_io()
 			sw.u64_dyn(pair.v);
 			assert(sw.data.size() == pair.s);
 			assert(memcmp(sw.data.data(), pair.d, pair.s) == 0);
-			MemoryRefReader sr(sw.data);
+			MemoryRefReader r(sw.data);
 			uint64_t readback = 0;
-			assert(sr.u64_dyn(readback));
+			assert(r.u64_dyn(readback));
 			assert(readback == pair.v);
 		}
 		// Unfinished data
 		uint64_t x;
-		StringReader sr;
-		assert(!sr.u64_dyn_b(x));
-		sr = string::hex2bin("80");
-		assert(!sr.u64_dyn_b(x));
-		sr = string::hex2bin("8080808080808080");
-		assert(!sr.u64_dyn_b(x));
+		MemoryRefReader r{};
+		assert(!r.u64_dyn_b(x));
+		r.setData("\x80", 1);
+		assert(!r.u64_dyn_b(x));
+		r.setData("\x80\x80\x80\x80\x80\x80\x80\x80", 8);
+		assert(!r.u64_dyn_b(x));
 	});
 	test("u64_dyn_b", []
 	{
@@ -1619,15 +1629,15 @@ static void unit_io()
 		}
 		// Unfinished data
 		uint64_t x;
-		StringReader sr;
-		assert(!sr.u64_dyn_b(x));
-		sr = string::hex2bin("80");
-		assert(!sr.u64_dyn_b(x));
-		sr = string::hex2bin("8080808080808080");
-		assert(!sr.u64_dyn_b(x));
+		MemoryRefReader r{};
+		assert(!r.u64_dyn_b(x));
+		r.setData("\x80", 1);
+		assert(!r.u64_dyn_b(x));
+		r.setData("\x80\x80\x80\x80\x80\x80\x80\x80", 8);
+		assert(!r.u64_dyn_b(x));
 		// Invalid data
-		sr = string::hex2bin("FFFFFEFEFEFEFEFEFE");
-		assert(!sr.u64_dyn_b(x));
+		r.setData("\xFF\xFF\xFE\xFE\xFE\xFE\xFE\xFE\xFE", 9);
+		assert(!r.u64_dyn_b(x));
 	});
 	test("u64_dyn_p", []
 	{
@@ -1653,12 +1663,12 @@ static void unit_io()
 		}
 		// Unfinished data
 		uint64_t x;
-		StringReader sr;
-		assert(!sr.u64_dyn_p(x));
-		sr = string::hex2bin("80");
-		assert(!sr.u64_dyn_p(x));
-		sr = string::hex2bin("FF00000000000000");
-		assert(!sr.u64_dyn_p(x));
+		MemoryRefReader r{};
+		assert(!r.u64_dyn_p(x));
+		r.setData("\x80", 1);
+		assert(!r.u64_dyn_p(x));
+		r.setData("\xFF\x00\x00\x00\x00\x00\x00\x00", 8);
+		assert(!r.u64_dyn_p(x));
 	});
 	test("u64_dyn_bp", []
 	{
@@ -1677,22 +1687,22 @@ static void unit_io()
 			sw.u64_dyn_bp(pair.v);
 			assert(sw.data.size() == pair.s);
 			assert(memcmp(sw.data.data(), pair.d, pair.s) == 0);
-			MemoryRefReader sr(sw.data);
+			MemoryRefReader r(sw.data);
 			uint64_t readback = 0;
-			assert(sr.u64_dyn_bp(readback));
+			assert(r.u64_dyn_bp(readback));
 			assert(readback == pair.v);
 		}
 		// Unfinished data
 		uint64_t x;
-		StringReader sr;
-		assert(!sr.u64_dyn_bp(x));
-		sr = string::hex2bin("80");
-		assert(!sr.u64_dyn_bp(x));
-		sr = string::hex2bin("FF00000000000000");
-		assert(!sr.u64_dyn_bp(x));
+		MemoryRefReader r{};
+		assert(!r.u64_dyn_bp(x));
+		r.setData("\x80", 1);
+		assert(!r.u64_dyn_bp(x));
+		r.setData("\xFF\x00\x00\x00\x00\x00\x00\x00", 8);
+		assert(!r.u64_dyn_bp(x));
 		// Invalid data
-		sr = string::hex2bin("FFFFFEFEFEFEFEFEFE");
-		assert(!sr.u64_dyn_bp(x));
+		r.setData("\xFF\xFF\xFE\xFE\xFE\xFE\xFE\xFE\xFE", 9);
+		assert(!r.u64_dyn_bp(x));
 	});
 	test("i64_dyn_a", []
 	{
@@ -1711,9 +1721,9 @@ static void unit_io()
 			sw.i64_dyn_a(pair.v);
 			assert(sw.data.size() == pair.s);
 			assert(memcmp(sw.data.data(), pair.d, pair.s) == 0);
-			MemoryRefReader sr(sw.data);
+			MemoryRefReader r(sw.data);
 			int64_t readback = 0;
-			assert(sr.i64_dyn_a(readback));
+			assert(r.i64_dyn_a(readback));
 			assert(readback == pair.v);
 		}
 	});
@@ -1734,22 +1744,22 @@ static void unit_io()
 			sw.i64_dyn_b(pair.v);
 			assert(sw.data.size() == pair.s);
 			assert(memcmp(sw.data.data(), pair.d, pair.s) == 0);
-			MemoryRefReader sr(sw.data);
+			MemoryRefReader r(sw.data);
 			int64_t readback = 0;
-			assert(sr.i64_dyn_b(readback));
+			assert(r.i64_dyn_b(readback));
 			assert(readback == pair.v);
 		}
 		// Unfinished data
 		int64_t x;
-		StringReader sr;
-		assert(!sr.i64_dyn_b(x));
-		sr = string::hex2bin("80");
-		assert(!sr.i64_dyn_b(x));
-		sr = string::hex2bin("8080808080808080");
-		assert(!sr.i64_dyn_b(x));
+		MemoryRefReader r{};
+		assert(!r.i64_dyn_b(x));
+		r.setData("\x80", 1);
+		assert(!r.i64_dyn_b(x));
+		r.setData("\x80\x80\x80\x80\x80\x80\x80\x80", 8);
+		assert(!r.i64_dyn_b(x));
 		// Invalid data
-		sr = string::hex2bin("FFFFFEFEFEFEFEFEFE");
-		assert(!sr.i64_dyn_b(x));
+		r.setData("\xFF\xFF\xFE\xFE\xFE\xFE\xFE\xFE\xFE", 9);
+		assert(!r.i64_dyn_b(x));
 	});
 	test("i64_dyn_p", []
 	{
@@ -1768,19 +1778,19 @@ static void unit_io()
 			sw.i64_dyn_p(pair.v);
 			assert(sw.data.size() == pair.s);
 			assert(memcmp(sw.data.data(), pair.d, pair.s) == 0);
-			MemoryRefReader sr(sw.data);
+			MemoryRefReader r(sw.data);
 			int64_t readback = 0;
-			assert(sr.i64_dyn_p(readback));
+			assert(r.i64_dyn_p(readback));
 			assert(readback == pair.v);
 		}
 		// Unfinished data
 		int64_t x;
-		StringReader sr;
-		assert(!sr.i64_dyn_p(x));
-		sr = string::hex2bin("80");
-		assert(!sr.i64_dyn_p(x));
-		sr = string::hex2bin("FF00000000000000");
-		assert(!sr.i64_dyn_p(x));
+		MemoryRefReader r{};
+		assert(!r.i64_dyn_p(x));
+		r.setData("\x80", 1);
+		assert(!r.i64_dyn_p(x));
+		r.setData("\xFF\x00\x00\x00\x00\x00\x00\x00", 8);
+		assert(!r.i64_dyn_p(x));
 	});
 	test("i64_dyn_bp", []
 	{
@@ -1799,64 +1809,64 @@ static void unit_io()
 			sw.i64_dyn_bp(pair.v);
 			assert(sw.data.size() == pair.s);
 			assert(memcmp(sw.data.data(), pair.d, pair.s) == 0);
-			MemoryRefReader sr(sw.data);
+			MemoryRefReader r(sw.data);
 			int64_t readback = 0;
-			assert(sr.i64_dyn_bp(readback));
+			assert(r.i64_dyn_bp(readback));
 			assert(readback == pair.v);
 		}
 		// Unfinished data
 		int64_t x;
-		StringReader sr;
-		assert(!sr.i64_dyn_bp(x));
-		sr = string::hex2bin("80");
-		assert(!sr.i64_dyn_bp(x));
-		sr = string::hex2bin("FF00000000000000");
-		assert(!sr.i64_dyn_bp(x));
+		MemoryRefReader r{};
+		assert(!r.i64_dyn_bp(x));
+		r.setData("\x80", 1);
+		assert(!r.i64_dyn_bp(x));
+		r.setData("\xFF\x00\x00\x00\x00\x00\x00\x00", 8);
+		assert(!r.i64_dyn_bp(x));
 		// Invalid data
-		sr = string::hex2bin("FFFFFEFEFEFEFEFEFE");
-		assert(!sr.i64_dyn_bp(x));
+		r.setData("\xFF\xFF\xFE\xFE\xFE\xFE\xFE\xFE\xFE", 9);
+		assert(!r.i64_dyn_bp(x));
 	});
 	test("LEB128", []
 	{
 		{
 			StringWriter sw;
 			int64_t v = -123456;
-			sw.soml(v);
+			assert(sw.soml(v));
 			assert(string::bin2hex(sw.data) == "C0BB78");
 		}
 		{
 			StringWriter sw;
 			uint64_t v = -123456;
-			sw.soml(v);
+			assert(sw.soml(v));
 			assert(string::bin2hex(sw.data) == "C0BB78");
 		}
 		{
-			StringReader sr(string::hex2bin("C0BB78"));
+			MemoryRefReader r("\xC0\xBB\x78", 3);
 			int64_t v = 0;
-			sr.soml(v);
+			assert(r.soml(v));
 			assert(v == -123456);
 		}
 		{
-			StringReader sr(string::hex2bin("C0BB78"));
+			MemoryRefReader r("\xC0\xBB\x78", 3);
 			uint64_t v = 0;
-			sr.soml(v);
+			assert(r.soml(v));
 			assert(v == -123456);
 		}
 		// Unfinished data
 		{
-			StringReader sr;
+			MemoryRefReader r{};
 			uint64_t x;
-			assert(!sr.oml(x));
+			assert(!r.oml(x));
 		}
 		{
-			StringReader sr(string::hex2bin("80"));
+			MemoryRefReader r("\x80", 1);
 			uint64_t x;
-			assert(!sr.oml(x));
+			assert(!r.oml(x));
 		}
 		{
-			StringReader sr(string::hex2bin("8080808080808080"));
+			MemoryRefReader r("\x80\x80\x80\x80\x80\x80\x80\x80", 8);
 			uint64_t x;
-			assert(!sr.oml(x));
+			assert(!r.oml(x));
 		}
 	});
 }

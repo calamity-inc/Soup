@@ -299,7 +299,7 @@ NAMESPACE_SOUP
 		return std::move(val->getString());
 	}
 
-	StringReader LangVm::popFunc()
+	std::string LangVm::popFunc()
 	{
 		auto val = pop();
 		if (!val->isFunc())
@@ -310,6 +310,6 @@ NAMESPACE_SOUP
 			err.append(val->getTypeName());
 			SOUP_THROW(ParseError(std::move(err)));
 		}
-		return StringReader(std::move(val->getFunc()));
+		return val->getFunc();
 	}
 }

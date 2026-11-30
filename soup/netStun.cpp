@@ -2,10 +2,10 @@
 #if !SOUP_WASM
 
 #include "crc32.hpp"
+#include "MemoryRefReader.hpp"
 #include "Scheduler.hpp"
 #include "sha1.hpp"
 #include "Socket.hpp"
-#include "StringReader.hpp"
 #include "StringWriter.hpp"
 
 NAMESPACE_SOUP
@@ -30,27 +30,27 @@ NAMESPACE_SOUP
 		{
 			sock.udpRecv([](Socket&, SocketAddr&&, std::string&& data, Capture&& cap)
 			{
-				StringReader sr(std::move(data));
-				sr.skip(20);
+				MemoryRefReader r(data);
+				r.skip(20);
 				uint32_t i;
-				while (sr.u32_be(i))
+				while (r.u32_be(i))
 				{
 					if ((i >> 16) == 0x20) // XOR-MAPPED-ADDRESS
 					{
-						sr.u32_be(i);
+						r.u32_be(i);
 						if ((i >> 16) == 1) // IPv4
 						{
-							sr.u32_be(i);
+							r.u32_be(i);
 							i ^= 0x2112A442;
 							*cap.get<IpAddr*>() = IpAddr((native_u32_t)i);
 						}
 						else
 						{
 							uint32_t a, b, c, d;
-							sr.u32_be(a);
-							sr.u32_be(b);
-							sr.u32_be(c);
-							sr.u32_be(d);
+							r.u32_be(a);
+							r.u32_be(b);
+							r.u32_be(c);
+							r.u32_be(d);
 							a ^= 0x2112A442;
 							// remaining ints are XORed with transaction id, but we use all zeroes, so we're good.
 							*cap.get<IpAddr*>() = IpAddr(a, b, c, d);
@@ -58,9 +58,9 @@ NAMESPACE_SOUP
 					}
 					else
 					{
-						sr.skip(i & 0xffff);
+						r.skip(i & 0xffff);
 					}
-					sr.skip(4 - (i % 4));
+					r.skip(4 - (i % 4));
 				}
 			}, &ret);
 			sched.runFor(timeout_ms);

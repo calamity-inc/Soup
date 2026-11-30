@@ -15,8 +15,13 @@ NAMESPACE_SOUP
 		size_t size;
 		size_t offset = 0;
 
-		MemoryRefReader(const void* _data, size_t size) noexcept
-			: Reader(), data(reinterpret_cast<const uint8_t*>(_data)), size(size)
+		explicit MemoryRefReader() noexcept
+			: MemoryRefReader(nullptr, 0)
+		{
+		}
+
+		MemoryRefReader(const void* data, size_t size) noexcept
+			: Reader(), data(reinterpret_cast<const uint8_t*>(data)), size(size)
 		{
 		}
 
@@ -27,6 +32,19 @@ NAMESPACE_SOUP
 		}
 
 		~MemoryRefReader() final = default;
+
+		void setData(const void* data, size_t size) noexcept
+		{
+			this->data = reinterpret_cast<const uint8_t*>(data);
+			this->size = size;
+			this->offset = 0;
+		}
+
+		template <typename T, SOUP_RESTRICT(!std::is_pointer_v<T>)>
+		void operator =(const T& t) noexcept
+		{
+			setData(t.data(), t.size());
+		}
 
 		bool hasMore() noexcept final
 		{

@@ -2,6 +2,7 @@
 
 #if !SOUP_WASM
 
+#include "MemoryRefReader.hpp"
 #include "Mixed.hpp"
 #include "MysqlAuthSwitchRequest.hpp"
 #include "MysqlCapabilities.hpp"
@@ -184,7 +185,7 @@ NAMESPACE_SOUP
 				{
 					auto& cap = _cap.get<CaptureQueryRecvResponse>();
 
-					StringReader r(std::move(data));
+					MemoryRefReader r(data);
 					for (uint8_t i = 0; i != cap.num_results; ++i)
 					{
 						r.str_lp_mysql(cap.result.at(i).second);
@@ -419,7 +420,7 @@ NAMESPACE_SOUP
 				{
 					auto& cap = _cap.get<CaptureStmtExecuteRecvResponse>();
 
-					StringReader r(std::move(data));
+					MemoryRefReader r(data);
 					
 					uint8_t header;
 					r.u8(header); // should be 0

@@ -23,6 +23,6 @@ NAMESPACE_SOUP
 
 		[[nodiscard]] std::string evaluate(const std::string& code, unsigned int max_require_depth = 10) const;
 
-		void execute(std::string& output, Reader& r, unsigned int max_require_depth = 10, std::stack<SharedPtr<Mixed>>&& stack = {}) const;
+		void execute(std::string& output, const std::string& bytecode, unsigned int max_require_depth = 10, std::stack<SharedPtr<Mixed>>&& stack = {}) const;
 	};
 }

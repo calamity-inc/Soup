@@ -50,6 +50,6 @@ NAMESPACE_SOUP
 		[[nodiscard]] SharedPtr<Mixed>& popVarRef();
 		[[nodiscard]] std::string popVarName();
 		[[nodiscard]] std::string popString();
-		[[nodiscard]] StringReader popFunc();
+		[[nodiscard]] std::string popFunc();
 	};
 }

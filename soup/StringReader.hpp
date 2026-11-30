@@ -6,7 +6,7 @@
 
 NAMESPACE_SOUP
 {
-	class StringReader final : public Reader
+	class [[deprecated("Use MemoryRefReader instead. Won't hold ownership of your data, but will read it just the same.")]] StringReader final : public Reader
 	{
 	public:
 		std::string data;

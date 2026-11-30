@@ -24,7 +24,7 @@ NAMESPACE_SOUP
 		dnsServerService(on_query_t on_query);
 
 	private:
-		void handle(Socket& s, SocketAddr&& addr, std::string&& data);
+		void handle(Socket& s, SocketAddr&& addr, const std::string& data);
 	};
 }
 

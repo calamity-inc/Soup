@@ -2,8 +2,8 @@
 
 #include "deflate.hpp"
 #include "joaat.hpp"
+#include "MemoryRefReader.hpp"
 #include "string.hpp"
-#include "StringReader.hpp"
 
 #include "loc_data.hpp"
 
@@ -103,7 +103,8 @@ NAMESPACE_SOUP
 	std::unordered_map<uint32_t,std::string> loc::loadDict(const char* data, size_t size)
 	{
 		std::unordered_map<uint32_t,std::string> dict;
-		StringReader sr(deflate::decompress(data, size).decompressed);
+		const std::string decompressed = std::move(deflate::decompress(data, size).decompressed);
+		MemoryRefReader sr(decompressed);;
 		while (sr.hasMore())
 		{
 			uint32_t key;

@@ -2,11 +2,11 @@
 
 #include "LangDesc.hpp"
 #include "LangVm.hpp"
+#include "MemoryRefReader.hpp"
 #include "ParseError.hpp"
 #include "ParserState.hpp"
 #include "parse_tree.hpp"
 #include "string.hpp"
-#include "StringReader.hpp"
 #include "StringWriter.hpp"
 #include "UniquePtr.hpp"
 
@@ -353,8 +353,7 @@ NAMESPACE_SOUP
 			StringWriter w;
 			b.compile(w);
 
-			StringReader r{ std::move(w.data) };
-			execute(output, r, max_require_depth);
+			execute(output, std::move(w.data), max_require_depth);
 		}
 		SOUP_CATCH (std::runtime_error, e)
 		{
@@ -375,8 +374,9 @@ NAMESPACE_SOUP
 		unsigned int max_require_depth;
 	};
 
-	void PhpState::execute(std::string& output, Reader& r, unsigned int max_require_depth, std::stack<SharedPtr<Mixed>>&& stack) const
+	void PhpState::execute(std::string& output, const std::string& bytecode, unsigned int max_require_depth, std::stack<SharedPtr<Mixed>>&& stack) const
 	{
+		MemoryRefReader r(bytecode);
 		LangVm vm(r, std::move(stack));
 		vm.cap = CapturePhpVm{ *this, output, max_require_depth };
 
@@ -420,31 +420,31 @@ NAMESPACE_SOUP
 		vm.addOpcode(OP_IF, [](LangVm& vm)
 		{
 			auto cond_val = vm.pop()->getInt();
-			auto true_sr = vm.popFunc();
+			auto true_bc = vm.popFunc();
 			if (cond_val)
 			{
 				auto& cap = vm.cap.get<CapturePhpVm>();
-				cap.state.execute(cap.output, true_sr, cap.max_require_depth);
+				cap.state.execute(cap.output, true_bc, cap.max_require_depth);
 			}
 		});
 		vm.addOpcode(OP_IF_ELSE, [](LangVm& vm)
 		{
 			auto cond_val = vm.pop()->getInt();
-			auto true_sr = vm.popFunc();
-			auto false_sr = vm.popFunc();
+			auto true_bc = vm.popFunc();
+			auto false_bc = vm.popFunc();
 			auto& cap = vm.cap.get<CapturePhpVm>();
 			if (cond_val)
 			{
-				cap.state.execute(cap.output, true_sr, cap.max_require_depth);
+				cap.state.execute(cap.output, true_bc, cap.max_require_depth);
 			}
 			else
 			{
-				cap.state.execute(cap.output, false_sr, cap.max_require_depth);
+				cap.state.execute(cap.output, false_bc, cap.max_require_depth);
 			}
 		});
 		vm.addOpcode(OP_CALL, [](LangVm& vm)
 		{
-			auto sr = vm.popFunc();
+			auto bc = vm.popFunc();
 			auto num_args = vm.popRaw()->getUInt();
 			std::stack<SharedPtr<Mixed>> handover_stack{};
 			while (num_args--)
@@ -452,7 +452,7 @@ NAMESPACE_SOUP
 				handover_stack.emplace(vm.pop());
 			}
 			auto& cap = vm.cap.get<CapturePhpVm>();
-			cap.state.execute(cap.output, sr, cap.max_require_depth, std::move(handover_stack));
+			cap.state.execute(cap.output, bc, cap.max_require_depth, std::move(handover_stack));
 		});
 		vm.addOpcode(OP_REQUIRE, [](LangVm& vm)
 		{

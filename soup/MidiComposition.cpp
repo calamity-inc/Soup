@@ -1,16 +1,20 @@
 #include "MidiComposition.hpp"
 
+#include "MemoryRefReader.hpp"
 #include "Reader.hpp"
-#include "StringReader.hpp"
 
 NAMESPACE_SOUP
 {
 	struct MidiTrack
 	{
 		uint32_t ticks_to_wait = 0;
-		StringReader sr;
+		std::string data;
+		MemoryRefReader r;
 
-		MidiTrack() = default;
+		MidiTrack()
+			: r(nullptr, 0)
+		{
+		}
 	};
 
 	// https://www.music.mcgill.ca/~ich/classes/mumt306/StandardMIDIfileformat.html
@@ -35,7 +39,8 @@ NAMESPACE_SOUP
 			r.u32_be(chunk_name);
 			SOUP_ASSERT(chunk_name == 'MTrk', "Bad MIDI data");
 			MidiTrack& track = tracks.emplace_back();
-			r.str_lp<u32_be_t>(track.sr.data);
+			r.str_lp<u32_be_t>(track.data);
+			track.r = track.data;
 		}
 		SOUP_ASSERT(tracks.size() == ntrks, "Bad MIDI data");
 
@@ -51,7 +56,7 @@ NAMESPACE_SOUP
 					continue;
 				}
 
-				auto& r = track.sr;
+				auto& r = track.r;
 				SOUP_ASSERT(r.hasMore());
 
 				r.omb<uint32_t>(track.ticks_to_wait);
