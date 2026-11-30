@@ -32,10 +32,9 @@ NAMESPACE_SOUP
 
 		void finishByte() noexcept
 		{
-			const auto remaining_bits = buffer_size % 8;
-			buffer_size -= remaining_bits;
-
 			const auto buffered_bytes = buffer_size / 8;
+			buffer_data = 0;
+			buffer_size = 0;
 			getStream().seek(getStream().getPosition() - buffered_bytes);
 		}
 
