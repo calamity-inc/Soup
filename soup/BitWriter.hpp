@@ -51,7 +51,7 @@ NAMESPACE_SOUP
 		{
 			while (bits > 8)
 			{
-				if (!u8(bits, val & 0xff))
+				if (!u8(8, val & 0xff))
 				{
 					return false;
 				}
@@ -61,7 +61,7 @@ NAMESPACE_SOUP
 			return u8(bits, static_cast<uint8_t>(val));
 		}
 
-		bool b(bool val)
+		bool b(bool val) noexcept
 		{
 			buffer |= (val << bit_idx);
 			++bit_idx;
@@ -70,12 +70,8 @@ NAMESPACE_SOUP
 
 		bool u8(uint8_t bits, uint8_t val) noexcept
 		{
-			if (bits > 8)
-			{
-				bits = 8;
-			}
+			SOUP_ASSUME(bits <= 8);
 			val &= ((1 << bits) - 1);
-
 			buffer |= (static_cast<uint16_t>(val) << bit_idx);
 			bit_idx += bits;
 			return bit_idx < 8 || commitByte();

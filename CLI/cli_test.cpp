@@ -1483,6 +1483,7 @@ static void unit_io()
 		StringReader r("\xF0\x0F");
 		BitReader br(&r);
 		uint8_t b;
+		uint16_t w;
 
 		assert(br.u8(4, b) && b == 0x0);
 		assert(br.u8(4, b) && b == 0xF);
@@ -1493,6 +1494,21 @@ static void unit_io()
 		assert(br.u8(5, b) && b == 0);
 		assert(br.u8(5, b) && b == 0b11111);
 		assert(br.u8(6, b) && b == 0);
+
+		r = "\x01\xCC";
+		assert(br.u8(1, b) && b == 1);
+		assert(br.u8(1, b) && b == 0);
+		br.finishByte();
+		assert(br.u8(8, b) && b == 0xCC);
+
+		r = "\xCA\xFE\xCA\xFE";
+		assert(br.peek16() == 0xFECA);
+		assert(r.getPosition() == 2);
+		br.finishByte();
+		assert(r.getPosition() == 0);
+		assert(br.t(16, w) && w == 0xFECA);
+		assert(br.t(12, w) && w == 0xECA);
+		assert(br.t(4, w) && w == 0xF);
 	});
 	test("BitWriter", []
 	{

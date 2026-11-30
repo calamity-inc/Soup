@@ -2042,9 +2042,6 @@
     <ClCompile Include="netAs.cpp">
       <Filter>net\intel</Filter>
     </ClCompile>
-    <ClCompile Include="BitReader.cpp">
-      <Filter>io\bits</Filter>
-    </ClCompile>
     <ClCompile Include="lyoStyle.cpp">
       <Filter>vis\layout</Filter>
     </ClCompile>

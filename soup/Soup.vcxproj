@@ -1461,7 +1461,6 @@
     <ClCompile Include="Benchmark.cpp" />
     <ClCompile Include="Bigfloat.cpp" />
     <ClCompile Include="Bigint.cpp" />
-    <ClCompile Include="BitReader.cpp" />
     <ClCompile Include="bitutil.cpp" />
     <ClCompile Include="bpe.cpp" />
     <ClCompile Include="CallsiteHook.cpp" />

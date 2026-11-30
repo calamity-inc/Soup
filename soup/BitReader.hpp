@@ -10,8 +10,8 @@ NAMESPACE_SOUP
 	{
 	public:
 		Reader* r;
-		uint8_t bit_idx = 0;
-		uint8_t byte;
+		uint32_t buffer_data = 0;
+		uint8_t buffer_size = 0;
 
 		BitReader(Reader* r)
 			: r(r)
@@ -25,56 +25,88 @@ NAMESPACE_SOUP
 
 		[[nodiscard]] constexpr bool isByteAligned() const noexcept
 		{
-			return bit_idx == 0;
+			return (buffer_size % 8) == 0;
 		}
 
 		[[nodiscard]] bool hasMore() const noexcept
 		{
-			return !isByteAligned() || getStream().hasMore();
+			return buffer_size != 0 || getStream().hasMore();
 		}
 
-		bool finishByte() noexcept;
+		void finishByte() noexcept
+		{
+			const auto remaining_bits = buffer_size % 8;
+			buffer_size -= remaining_bits;
+
+			const auto buffered_bytes = buffer_size / 8;
+			getStream().seek(getStream().getPosition() - buffered_bytes);
+		}
 
 	protected:
-		void ignore(uint8_t bits);
-		bool forward(uint8_t bits);
-
-	public:
-		template <typename T>
-		bool t(uint8_t bits, T& out) // out needs to be initialised before calling
+		bool refill() noexcept
 		{
-			if (bits == 1)
-			{
-				bool tmp;
-				if (!b(tmp))
-				{
-					return false;
-				}
-				out = tmp;
-				return true;
-			}
-			while (bits >= 8)
-			{
-				uint8_t tmp;
-				if (!u8(bits, tmp))
-				{
-					return false;
-				}
-				bits -= 8;
-				out <<= 8;
-				out |= tmp;
-			}
-			uint8_t tmp;
-			if (!u8(bits, tmp))
-			{
-				return false;
-			}
-			out <<= bits;
-			out |= tmp;
+			uint8_t byte;
+			SOUP_RETHROW_FALSE(r->u8(byte));
+			buffer_data |= (static_cast<uint32_t>(byte) << buffer_size);
+			buffer_size += 8;
 			return true;
 		}
 
-		bool b(bool& out);
-		bool u8(uint8_t bits, uint8_t& out);
+	public:
+		bool b(bool& out) noexcept
+		{
+			if (buffer_size == 0)
+			{
+				SOUP_RETHROW_FALSE(refill());
+			}
+			out = buffer_data & 1;
+			buffer_data >>= 1;
+			buffer_size -= 1;
+			return true;
+		}
+
+		bool u8(uint8_t bits, uint8_t& out) noexcept
+		{
+			SOUP_ASSUME(bits <= 8);
+			if (buffer_size < bits)
+			{
+				SOUP_RETHROW_FALSE(refill());
+			}
+			out = buffer_data & ((1 << bits) - 1);
+			buffer_data >>= bits;
+			buffer_size -= bits;
+			return true;
+		}
+
+		template <typename T>
+		bool t(uint8_t bits, T& out) noexcept
+		{
+			uint8_t i = 0;
+			out = 0;
+			uint8_t tmp;
+			while (bits > 8)
+			{
+				SOUP_RETHROW_FALSE(u8(8, tmp));
+				out |= (tmp << i);
+				i += 8;
+				bits -= 8;
+			}
+			SOUP_RETHROW_FALSE(u8(bits, tmp));
+			out |= (tmp << i);
+			return true;
+		}
+
+		[[nodiscard]] uint16_t peek16() noexcept
+		{
+			while (buffer_size < 16 && refill());
+			return buffer_data & 0xffff;
+		}
+
+		void discardPeeked(uint8_t bits) noexcept
+		{
+			SOUP_ASSUME(bits >= buffer_size);
+			buffer_data >>= bits;
+			buffer_size -= bits;
+		}
 	};
 }
