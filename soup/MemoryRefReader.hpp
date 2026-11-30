@@ -51,14 +51,11 @@ NAMESPACE_SOUP
 			return offset != size;
 		}
 
-		bool raw(void* data, size_t len) noexcept final
+		bool raw(void* data, size_t size) noexcept final
 		{
-			SOUP_IF_UNLIKELY ((offset + len) > this->size)
-			{
-				return false;
-			}
-			memcpy(reinterpret_cast<char*>(data), this->data + offset, len);
-			offset += len;
+			SOUP_RETHROW_FALSE(this->offset + size <= this->size);
+			memcpy(reinterpret_cast<char*>(data), this->data + this->offset, size);
+			this->offset += size;
 			return true;
 		}
 
@@ -79,11 +76,62 @@ NAMESPACE_SOUP
 
 		[[nodiscard]] const void* getMemoryView(size_t size) const noexcept final
 		{
-			if (this->offset + size <= this->size)
+			SOUP_IF_LIKELY (this->offset + size <= this->size)
 			{
 				return this->data + this->offset;
 			}
 			return nullptr;
+		}
+
+		// Forcefully devirtualize and inline some primitives
+
+		bool u8(uint8_t& v) noexcept
+		{
+			return primitive<uint8_t, true>(v);
+		}
+
+		bool u16_be(uint16_t& v) noexcept
+		{
+			return primitive<uint16_t, ENDIAN_NATIVE == ENDIAN_BIG>(v);
+		}
+
+		bool u16_le(uint16_t& v) noexcept
+		{
+			return primitive<uint16_t, ENDIAN_NATIVE == ENDIAN_LITTLE>(v);
+		}
+
+		bool u32_be(uint32_t& v) noexcept
+		{
+			return primitive<uint32_t, ENDIAN_NATIVE == ENDIAN_BIG>(v);
+		}
+
+		bool u32_le(uint32_t& v) noexcept
+		{
+			return primitive<uint32_t, ENDIAN_NATIVE == ENDIAN_LITTLE>(v);
+		}
+
+		bool u64_be(uint64_t& v) noexcept
+		{
+			return primitive<uint64_t, ENDIAN_NATIVE == ENDIAN_BIG>(v);
+		}
+
+		bool u64_le(uint64_t& v) noexcept
+		{
+			return primitive<uint64_t, ENDIAN_NATIVE == ENDIAN_LITTLE>(v);
+		}
+
+	private:
+		template <typename T, bool native_endianness>
+		[[nodiscard]] bool primitive(T& v) noexcept
+		{
+			SOUP_RETHROW_FALSE(this->offset + sizeof(T) <= this->size);
+			v = *reinterpret_cast<const T*>(this->data + this->offset);
+			this->offset += sizeof(T);
+			if constexpr (!native_endianness)
+			{
+				v = Endianness::invert(v);
+			}
+			return true;
 		}
 	};
 }
