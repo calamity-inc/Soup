@@ -7,6 +7,7 @@
 #include "base.hpp"
 #include "fwd.hpp" // BitWriter, Writer
 #include "Lz77Compressor.hpp"
+#include "MemoryBitReader.hpp"
 
 NAMESPACE_SOUP
 {
@@ -55,11 +56,18 @@ NAMESPACE_SOUP
 
 		// stream decompression API
 
-		struct DecompressionContext
+		struct DecompressionContext : public MemoryBitReader
 		{
-			void* _[5];
+			DecompressionContext(const void* data, size_t size) noexcept
+				: MemoryBitReader(data, size)
+			{
+			}
+
+			DecompressionContext(const uint8_t* in_block, const uint8_t* in_block_end) noexcept
+				: DecompressionContext(in_block, in_block_end - in_block)
+			{
+			}
 		};
-		static void initDecompressionContext(DecompressionContext& ctx, const uint8_t* compressed_data, size_t compressed_data_size) noexcept;
 		static unsigned int decompressBlock(DecompressionContext& ctx, uint8_t out[/*max_decompressed_size*/], size_t current_out_offset, size_t max_decompressed_size, /*out*/ bool& final_block) noexcept; // Returns bytes written to 'out' or -1 on error. When processing multiple related blocks (same sliding window), adjust 'current_out_offset', NOT 'out' or 'max_decompressed_size'!
 
 		[[nodiscard]] static std::string decompressZeroTerminated(const std::string& data) SOUP_EXCAL; // For RFC7692-style data where instead of the "final block" bit, an empty block signals the end.

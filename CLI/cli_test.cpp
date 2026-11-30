@@ -525,25 +525,28 @@ static void unit_data()
 
 		test("stream decompress", []
 		{
-			deflate::DecompressionContext ctx;
 			uint8_t out[16];
 			memset(out, 0, sizeof(out));
 			bool final_block;
 
 			std::string data = string::hex2bin("f248cdc9c90700" "0000ffff");
-			deflate::initDecompressionContext(ctx, reinterpret_cast<const uint8_t*>(data.data()), data.size());
-			assert(deflate::decompressBlock(ctx, out, 0, sizeof(out), final_block) == 5);
-			assert(memcmp(&out[0], "Hello", 5) == 0);
-			assert(deflate::decompressBlock(ctx, out, 5, sizeof(out), final_block) == 0);
-			assert(deflate::decompressBlock(ctx, out, 5, sizeof(out), final_block) == -1);
+			{
+				deflate::DecompressionContext ctx(reinterpret_cast<const uint8_t*>(data.data()), data.size());
+				assert(deflate::decompressBlock(ctx, out, 0, sizeof(out), final_block) == 5);
+				assert(memcmp(&out[0], "Hello", 5) == 0);
+				assert(deflate::decompressBlock(ctx, out, 5, sizeof(out), final_block) == 0);
+				assert(deflate::decompressBlock(ctx, out, 5, sizeof(out), final_block) == -1);
+			}
 
 			// Reuse sliding window
 			data = string::hex2bin("f200110000" "0000ffff");
-			deflate::initDecompressionContext(ctx, reinterpret_cast<const uint8_t*>(data.data()), data.size());
-			assert(deflate::decompressBlock(ctx, out, 5, sizeof(out), final_block) == 5);
-			assert(memcmp(&out[0], "HelloHello", 10) == 0);
-			assert(deflate::decompressBlock(ctx, out, 10, sizeof(out), final_block) == 0);
-			assert(deflate::decompressBlock(ctx, out, 10, sizeof(out), final_block) == -1);
+			{
+				deflate::DecompressionContext ctx(reinterpret_cast<const uint8_t*>(data.data()), data.size());
+				assert(deflate::decompressBlock(ctx, out, 5, sizeof(out), final_block) == 5);
+				assert(memcmp(&out[0], "HelloHello", 10) == 0);
+				assert(deflate::decompressBlock(ctx, out, 10, sizeof(out), final_block) == 0);
+				assert(deflate::decompressBlock(ctx, out, 10, sizeof(out), final_block) == -1);
+			}
 		});
 
 		test("decompressZeroTerminated", []
@@ -643,8 +646,7 @@ static void unit_data()
 				out = dict + data;
 			}
 			{
-				deflate::DecompressionContext ctx;
-				deflate::initDecompressionContext(ctx, reinterpret_cast<const uint8_t*>(out.data()), out.size());
+				deflate::DecompressionContext ctx(reinterpret_cast<const uint8_t*>(out.data()), out.size());
 				uint8_t buf[50];
 				bool final_block;
 				unsigned int len = deflate::decompressBlock(ctx, buf, 0, sizeof(buf), final_block);

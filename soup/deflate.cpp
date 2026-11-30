@@ -9,7 +9,6 @@
 #include "crc32.hpp"
 #include "Endian.hpp"
 #include "huffman.hpp"
-#include "memory.hpp" // construct_at
 #include "MemoryRefReader.hpp"
 #include "StringWriter.hpp"
 #include "utility.hpp" // SOUP_UNREACHABLE
@@ -77,52 +76,13 @@ NAMESPACE_SOUP
 	   OFFSET_PAIR(1025, 9), OFFSET_PAIR(1537, 9), OFFSET_PAIR(2049, 10), OFFSET_PAIR(3073, 10), OFFSET_PAIR(4097, 11), OFFSET_PAIR(6145, 11), OFFSET_PAIR(8193, 12), OFFSET_PAIR(12289, 12), OFFSET_PAIR(16385, 13), OFFSET_PAIR(24577, 13),
 	};
 
-	class DeflateBitReader
+	struct DeflateBitReader : public deflate::DecompressionContext
 	{
-	private:
-		int shifter_bit_count_ = 0;
-		shifter_t shifter_data_ = 0;
-		const uint8_t* in_block_;
-		const uint8_t* in_block_end_;
-		const uint8_t* in_block_start_;
-
-	public:
-		/**
-		 * Initialize bit reader
-		 *
-		 * @param in_block pointer to the start of the compressed block
-		 * @param in_block_end pointer to the end of the compressed block + 1
-		 */
-		explicit DeflateBitReader(const uint8_t* in_block, const uint8_t* in_block_end) noexcept
-			: in_block_(in_block), in_block_end_(in_block_end), in_block_start_(in_block)
-		{
-		}
+		using deflate::DecompressionContext::DecompressionContext;
 
 		/** Refill 32 bits at a time if the architecture allows it, otherwise do nothing. */
 		void refill32() noexcept
 		{
-#if SOUP_BITS == 64
-			if (this->shifter_bit_count_ <= 32 && (this->in_block_ + 4) <= this->in_block_end_)
-			{
-				if constexpr (ENDIAN_NATIVE == ENDIAN_LITTLE)
-				{
-					this->shifter_data_ |= (((shifter_t)(*((unsigned int*)this->in_block_))) << this->shifter_bit_count_);
-					this->shifter_bit_count_ += 32;
-					this->in_block_ += 4;
-				}
-				else
-				{
-					this->shifter_data_ |= (((shifter_t)(*this->in_block_++)) << this->shifter_bit_count_);
-					this->shifter_bit_count_ += 8;
-					this->shifter_data_ |= (((shifter_t)(*this->in_block_++)) << this->shifter_bit_count_);
-					this->shifter_bit_count_ += 8;
-					this->shifter_data_ |= (((shifter_t)(*this->in_block_++)) << this->shifter_bit_count_);
-					this->shifter_bit_count_ += 8;
-					this->shifter_data_ |= (((shifter_t)(*this->in_block_++)) << this->shifter_bit_count_);
-					this->shifter_bit_count_ += 8;
-				}
-			}
-#endif
 		}
 
 		/**
@@ -132,13 +92,12 @@ NAMESPACE_SOUP
 		 */
 		void consumeBits(const int n) noexcept
 		{
-			this->shifter_data_ >>= n;
-			this->shifter_bit_count_ -= n;
+			discardPeeked(n);
 		}
 
 		void modifyInBlock(const int v) noexcept
 		{
-			this->in_block_ += v;
+			this->offset += v;
 		}
 
 		/**
@@ -150,29 +109,12 @@ NAMESPACE_SOUP
 		 */
 		[[nodiscard]] unsigned int getBits(const int n) noexcept
 		{
-			if (this->shifter_bit_count_ < n)
+			uint16_t val;
+			SOUP_IF_LIKELY (t(n, val))
 			{
-				SOUP_IF_LIKELY (this->in_block_ < this->in_block_end_)
-				{
-					this->shifter_data_ |= (((shifter_t)(*this->in_block_++)) << this->shifter_bit_count_);
-					this->shifter_bit_count_ += 8;
-
-					if (this->in_block_ < this->in_block_end_)
-					{
-						this->shifter_data_ |= (((shifter_t)(*this->in_block_++)) << this->shifter_bit_count_);
-						this->shifter_bit_count_ += 8;
-					}
-				}
-				else
-				{
-					return -1;
-				}
+				return val;
 			}
-
-			unsigned int value = this->shifter_data_ & ((1 << n) - 1);
-			this->shifter_data_ >>= n;
-			this->shifter_bit_count_ -= n;
-			return value;
+			return -1;
 		}
 
 		/**
@@ -182,44 +124,19 @@ NAMESPACE_SOUP
 		 */
 		[[nodiscard]] unsigned int peekBits() noexcept
 		{
-			if (this->shifter_bit_count_ < 16)
-			{
-				if (this->in_block_ < this->in_block_end_)
-				{
-					this->shifter_data_ |= (((shifter_t)(*this->in_block_++)) << this->shifter_bit_count_);
-					if (this->in_block_ < this->in_block_end_)
-						this->shifter_data_ |= (((shifter_t)(*this->in_block_++)) << (this->shifter_bit_count_ + 8));
-					this->shifter_bit_count_ += 16;
-				}
-			}
-
-			return this->shifter_data_ & 0xffff;
+			return peek16();
 		}
 
 		/** Re-align bitstream on a byte */
 		bool alignToByte() noexcept
 		{
-			while (this->shifter_bit_count_ >= 8)
-			{
-				this->shifter_bit_count_ -= 8;
-				this->in_block_--;
-				if (this->in_block_ < this->in_block_start_)
-				{
-					return false;
-				}
-			}
-
-			this->shifter_bit_count_ = 0;
-			this->shifter_data_ = 0;
+			finishByte();
 			return true;
 		}
 
-		[[nodiscard]] const uint8_t* getInBlock() noexcept { return this->in_block_; };
-		[[nodiscard]] const uint8_t* getInBlockEnd() noexcept { return this->in_block_end_; };
-		[[nodiscard]] const uint8_t* getInBlockStart() noexcept { return this->in_block_start_; };
+		[[nodiscard]] const uint8_t* getInBlock() noexcept { return this->data + this->offset; };
+		[[nodiscard]] const uint8_t* getInBlockEnd() noexcept { return this->data + this->size; };
 	};
-	static_assert(sizeof(deflate::DecompressionContext) >= sizeof(DeflateBitReader));
-	static_assert(std::is_trivially_destructible_v<DeflateBitReader>);
 
 	constexpr auto kMaxSymbols = 288;
 	constexpr auto kCodeLenSyms = 19;
@@ -1017,11 +934,6 @@ NAMESPACE_SOUP
 		return (current_compressed_data - (unsigned char*)compressed_data);
 	}
 
-	void deflate::initDecompressionContext(DecompressionContext& ctx, const uint8_t* compressed_data, size_t compressed_data_size) noexcept
-	{
-		soup::construct_at<DeflateBitReader>(reinterpret_cast<DeflateBitReader*>(&ctx), compressed_data, compressed_data + compressed_data_size);
-	}
-
 	unsigned int deflate::decompressBlock(DecompressionContext& ctx, uint8_t* out, size_t current_out_offset, size_t max_decompressed_size, bool& final_block) noexcept
 	{
 		auto& br = reinterpret_cast<DeflateBitReader&>(ctx);
@@ -1046,8 +958,7 @@ NAMESPACE_SOUP
 
 	std::string deflate::decompressZeroTerminated(const std::string& data) SOUP_EXCAL
 	{
-		DecompressionContext ctx;
-		initDecompressionContext(ctx, reinterpret_cast<const uint8_t*>(data.data()), data.size());
+		DecompressionContext ctx(reinterpret_cast<const uint8_t*>(data.data()), data.size());
 		const size_t max_decompressed_size = getMaxDecompressedSize(data.data(), data.size());
 		std::string out(max_decompressed_size, '\0'); // excal
 		size_t current_out_offset = 0;
