@@ -1277,6 +1277,8 @@ spanning over multiple lines */
 		assert(Regex(R"((a)(?:b)(?'deez'c)", "n").match("abc").toString() == R"(0="abc", 1{deez}="c")");
 
 		assert(Regex(R"(\d\s[\d][\s])").matchesFully("1 2 "));
+		assert(Regex(R"(\d\D\d)").matchesFully("1a1"));
+		assert(Regex(R"(\s\S\s)").matchesFully(" ! "));
 
 		assert(Regex("a(?i)b(?-i)c").matchesFully("aBc") == true);
 		assert(Regex("a(?i)b(?-i)c").matchesFully("aBC") == false);

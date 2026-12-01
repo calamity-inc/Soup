@@ -52,7 +52,9 @@ With the 'u' flag, we pretend to operate on Unicode codepoints, and Soup specifi
 - `\Z` — Assert position at end of sequence, or the '\n' before the end of the sequence (same as `$` without 'm' flag)
 - `\z` — Assert position at end of sequence (same as `$` with the 'D' flag)
 - `\d` — Match a digit (same as `[0-9]`)
+- `\D` — Match a non-digit (same as `[^0-9]`)
 - `\s` — Match a whitespace character
+- `\S` — Match a non-whitespace character
 
 Any other character preceeded by a backslash (`\`) is treated as a byte constraint.
 
