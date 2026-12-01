@@ -8,11 +8,31 @@
 
 NAMESPACE_SOUP
 {
+	std::pair<bpe::Encoder, bpe::Decoder> bpe::load(Reader& r) SOUP_EXCAL
+	{
+		uint32_t regex_len;
+		r.u32_le(regex_len);
+		r.skip(regex_len);
+		std::pair<bpe::Encoder, bpe::Decoder> p;
+		while (r.hasMore())
+		{
+			uint32_t rank;
+			r.u32_le(rank);
+			std::string& str = p.second.map.emplace(rank, std::string{}).first->second;
+			r.str_lp<u8_t>(str);
+			p.first.map.emplace(fnv1a_64(str), rank);
+		}
+		return p;
+	}
+
 	bpe::Encoder bpe::loadEncoding(Reader& r) SOUP_EXCAL
 	{
-		std::string rs;
-		r.str_lp<u32_le_t>(rs);
 		// Soup doesn't understand \p{...}
+		uint32_t regex_len;
+		r.u32_le(regex_len);
+		r.skip(regex_len);
+		/*std::string rs;
+		r.str_lp<u32_le_t>(rs);*/
 		//std::cout << "regex = /" << rs << "/ug\n";
 		bpe::Encoder e/*(rs)*/;
 		while (r.hasMore())
@@ -24,6 +44,21 @@ NAMESPACE_SOUP
 			e.map.emplace(fnv1a_64(str), rank);
 		}
 		return e;
+	}
+
+	bpe::Decoder bpe::loadDecoding(Reader& r) SOUP_EXCAL
+	{
+		uint32_t regex_len;
+		r.u32_le(regex_len);
+		r.skip(regex_len);
+		bpe::Decoder d;
+		while (r.hasMore())
+		{
+			uint32_t rank;
+			r.u32_le(rank);
+			r.str_lp<u8_t>(d.map.emplace(rank, std::string{}).first->second);
+		}
+		return d;
 	}
 
 	std::vector<uint32_t> bpe::Encoder::encodeText(const char* str, size_t len) const SOUP_EXCAL
@@ -99,5 +134,15 @@ NAMESPACE_SOUP
 		{
 			out.emplace_back(map.at(fnv1a_64(part.first, part.second)));
 		}
+	}
+
+	std::string bpe::Decoder::decodeText(const std::vector<uint32_t>& tokens) const
+	{
+		std::string out;
+		for (const auto& t : tokens)
+		{
+			out.append(decodeToken(t));
+		}
+		return out;
 	}
 }
