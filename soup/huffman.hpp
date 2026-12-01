@@ -9,6 +9,8 @@
 #include <iterator>
 #include <queue>
 
+#include "MemoryBitReader.hpp"
+
 NAMESPACE_SOUP
 {
 	struct huffman
@@ -144,5 +146,100 @@ NAMESPACE_SOUP
 				lengths[order[i]] = static_cast<uint8_t>(counts[i]);
 			}
 		}
+
+		// Originally from inflatecpp. See deflate.cpp.
+		class Decoder
+		{
+		public:
+			static constexpr auto kMaxSymbols = 288;
+			static constexpr auto kFastSymbolBits = 10;
+
+		private:
+			unsigned int fast_symbol_[1 << kFastSymbolBits];
+			unsigned int start_index_[16];
+			unsigned int symbols_;
+			int num_sorted_;
+			int starting_pos_[16];
+
+		public:
+			/**
+			 * Prepare huffman tables
+			 *
+			 * @param rev_symbol_table array of 2 * symbols entries for storing the reverse lookup table
+			 * @param code_length codeword lengths table
+			 */
+			bool prepareTable(unsigned int* rev_symbol_table, const int read_symbols, const int symbols, const uint8_t code_length[/*read_symbols*/]) noexcept;
+
+			/**
+			 * Finalize huffman codewords for decoding
+			 *
+			 * @param rev_symbol_table array of 2 * symbols entries that contains the reverse lookup table
+			 */
+			bool finaliseTable(unsigned int* rev_symbol_table) noexcept;
+
+			/**
+			 * Read fixed bit size code lengths (deflate format)
+			 *
+			 * @param len_bits number of bits per code length
+			 * @param read_symbols number of symbols actually read
+			 * @param symbols number of symbols to build codes for
+			 * @param code_length output code lengths table
+			 * @param bit_reader bit reader context
+			 */
+			static bool readRawLengths(const uint_fast8_t len_bits, const int read_symbols, const int symbols, unsigned char* code_length, MemoryBitReader& bit_reader) noexcept;
+
+			/**
+			 * Read huffman-encoded code lengths (deflate format)
+			 *
+			 * @param tables_rev_symbol_table reverse lookup table for code lengths
+			 * @param read_symbols number of symbols actually read
+			 * @param symbols number of symbols to build codes for
+			 * @param code_length output code lengths table
+			 * @param bit_reader bit reader context
+			 */
+			bool readLength(const unsigned int* tables_rev_symbol_table, const int read_symbols, const int symbols, unsigned char* code_length, MemoryBitReader& bit_reader) noexcept;
+
+			/**
+			 * Decode next symbol
+			 *
+			 * @param rev_symbol_table reverse lookup table
+			 * @param bit_reader bit reader context
+			 *
+			 * @return symbol, or -1 for error
+			 */
+			unsigned int readValue(const unsigned int* rev_symbol_table, MemoryBitReader& bit_reader) noexcept
+			{
+				unsigned int stream = bit_reader.peek16();
+				unsigned int fast_sym_bits = this->fast_symbol_[stream & ((1 << kFastSymbolBits) - 1)];
+				if (fast_sym_bits)
+				{
+					bit_reader.discardPeeked(fast_sym_bits >> 24);
+					return fast_sym_bits & 0xffffff;
+				}
+				const unsigned int* rev_code_length_table = rev_symbol_table + this->symbols_;
+				unsigned int code_word = 0;
+				int bits = 1;
+
+				do
+				{
+					code_word |= (stream & 1);
+
+					unsigned int table_index = this->start_index_[bits] + code_word;
+					if (table_index < this->symbols_)
+					{
+						if (bits == rev_code_length_table[table_index])
+						{
+							bit_reader.discardPeeked(bits);
+							return rev_symbol_table[table_index];
+						}
+					}
+					code_word <<= 1;
+					stream >>= 1;
+					bits++;
+				} while (bits < 16);
+
+				return -1;
+			}
+		};
 	};
 }

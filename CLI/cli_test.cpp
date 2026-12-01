@@ -21,6 +21,7 @@
 #include <bitutil.hpp>
 #include <cat.hpp>
 #include <deflate.hpp>
+#include <huffman.hpp>
 #include <punycode.hpp>
 #include <ripemd160.hpp>
 #include <sha1.hpp>
@@ -661,6 +662,51 @@ static void unit_data()
 			}
 		});
 	}
+
+	test("huffman", []
+	{
+		// Example huffman tree; only its lengths are known so codes will be derived canonically as per DEFLATE RFC 1951.
+		const uint8_t lengths[3]{ 1, 2, 2 };
+	
+		// Write example message
+		StringWriter sw;
+		{
+			uint16_t codes[3];
+			huffman::codes(codes, lengths, 3);
+
+			BitWriter bw(&sw);
+			bw.t(lengths[0], codes[0]);
+			bw.t(lengths[1], codes[1]);
+			bw.t(lengths[2], codes[2]);
+			bw.t(lengths[0], codes[0]);
+			bw.t(lengths[0], codes[0]);
+			bw.t(lengths[1], codes[1]);
+			bw.t(lengths[1], codes[1]);
+			bw.t(lengths[2], codes[2]);
+			bw.t(lengths[2], codes[2]);
+			bw.t(lengths[0], codes[0]);
+			assert(bw.isByteAligned());
+		}
+
+		// Read back example message
+		{
+			unsigned int rev_sym_table[3 * 2];
+			huffman::Decoder dec;
+			assert(dec.prepareTable(rev_sym_table, 3, 3, lengths));
+			assert(dec.finaliseTable(rev_sym_table));
+			MemoryBitReader br(sw.data);
+			assert(dec.readValue(rev_sym_table, br) == 0);
+			assert(dec.readValue(rev_sym_table, br) == 1);
+			assert(dec.readValue(rev_sym_table, br) == 2);
+			assert(dec.readValue(rev_sym_table, br) == 0);
+			assert(dec.readValue(rev_sym_table, br) == 0);
+			assert(dec.readValue(rev_sym_table, br) == 1);
+			assert(dec.readValue(rev_sym_table, br) == 1);
+			assert(dec.readValue(rev_sym_table, br) == 2);
+			assert(dec.readValue(rev_sym_table, br) == 2);
+			assert(dec.readValue(rev_sym_table, br) == 0);
+		}
+	});
 
 	test("bitutil", []
 	{

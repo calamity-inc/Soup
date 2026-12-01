@@ -78,293 +78,6 @@ NAMESPACE_SOUP
 		[[nodiscard]] const uint8_t* getInBlockEnd() noexcept { return this->data + this->size; };
 	};
 
-	constexpr auto kMaxSymbols = 288;
-	constexpr auto kCodeLenSyms = 19;
-	constexpr auto kFastSymbolBits = 10;
-
-	static const uint8_t code_len_syms[kCodeLenSyms] = { 16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15 };
-
-	class HuffmanDecoder
-	{
-	private:
-		unsigned int fast_symbol_[1 << kFastSymbolBits];
-		unsigned int start_index_[16];
-		unsigned int symbols_;
-		int num_sorted_;
-		int starting_pos_[16];
-
-	public:
-		/**
-		 * Prepare huffman tables
-		 *
-		 * @param rev_symbol_table array of 2 * symbols entries for storing the reverse lookup table
-		 * @param code_length codeword lengths table
-		 */
-		bool prepareTable(unsigned int* rev_symbol_table, const int read_symbols, const int symbols, unsigned char* code_length) noexcept
-		{
-			int num_symbols_per_len[16];
-			int i;
-
-			if (read_symbols < 0 || read_symbols > kMaxSymbols || symbols < 0 || symbols > kMaxSymbols || read_symbols > symbols)
-			{
-				return false;
-			}
-			this->symbols_ = symbols;
-
-
-			for (i = 0; i < 16; ++i)
-				num_symbols_per_len[i] = 0;
-
-			for (i = 0; i < read_symbols; ++i)
-			{
-				if (code_length[i] >= 16)
-				{
-					return false;
-				}
-				num_symbols_per_len[code_length[i]]++;
-			}
-
-			this->starting_pos_[0] = 0;
-			this->num_sorted_ = 0;
-			for (i = 1; i != 16; ++i)
-			{
-				this->starting_pos_[i] = this->num_sorted_;
-				this->num_sorted_ += num_symbols_per_len[i];
-			}
-
-			for (i = 0; i < symbols; ++i)
-				rev_symbol_table[i] = -1;
-
-			for (i = 0; i < read_symbols; ++i)
-			{
-				if (code_length[i])
-					rev_symbol_table[this->starting_pos_[code_length[i]]++] = i;
-			}
-
-			return true;
-		}
-
-		/**
-		 * Finalize huffman codewords for decoding
-		 *
-		 * @param rev_symbol_table array of 2 * symbols entries that contains the reverse lookup table
-		 */
-		bool finaliseTable(unsigned int* rev_symbol_table) noexcept
-		{
-			const int symbols = this->symbols_;
-			unsigned int canonical_code_word = 0;
-			unsigned int* rev_code_length_table = rev_symbol_table + symbols;
-			int canonical_length = 1;
-			int i;
-
-			for (i = 0; i != (1 << kFastSymbolBits); ++i)
-			{
-				this->fast_symbol_[i] = 0;
-			}
-			for (i = 0; i != 16; ++i)
-			{
-				this->start_index_[i] = 0;
-			}
-
-			i = 0;
-			while (i < this->num_sorted_)
-			{
-				if (canonical_length >= 16)
-				{
-					return false;
-				}
-				this->start_index_[canonical_length] = i - canonical_code_word;
-
-				while (i < this->starting_pos_[canonical_length])
-				{
-					if (i >= symbols)
-					{
-						return false;
-					}
-					rev_code_length_table[i] = canonical_length;
-
-					if (canonical_code_word >= (1U << canonical_length))
-					{
-						return false;
-					}
-
-					if (canonical_length <= kFastSymbolBits)
-					{
-						unsigned int rev_word;
-
-						/* Get upside down codeword (branchless method by Eric Biggers) */
-						rev_word = ((canonical_code_word & 0x5555) << 1) | ((canonical_code_word & 0xaaaa) >> 1);
-						rev_word = ((rev_word & 0x3333) << 2) | ((rev_word & 0xcccc) >> 2);
-						rev_word = ((rev_word & 0x0f0f) << 4) | ((rev_word & 0xf0f0) >> 4);
-						rev_word = ((rev_word & 0x00ff) << 8) | ((rev_word & 0xff00) >> 8);
-						rev_word = rev_word >> (16 - canonical_length);
-
-						int slots = 1 << (kFastSymbolBits - canonical_length);
-						while (slots)
-						{
-							this->fast_symbol_[rev_word] = (rev_symbol_table[i] & 0xffffff) | (canonical_length << 24);
-							rev_word += (1 << canonical_length);
-							slots--;
-						}
-					}
-
-					i++;
-					canonical_code_word++;
-				}
-				canonical_length++;
-				canonical_code_word <<= 1;
-			}
-
-			while (i < symbols)
-			{
-				rev_symbol_table[i] = -1;
-				rev_code_length_table[i++] = 0;
-			}
-
-			return true;
-		}
-
-		/**
-		 * Read fixed bit size code lengths
-		 *
-		 * @param len_bits number of bits per code length
-		 * @param read_symbols number of symbols actually read
-		 * @param symbols number of symbols to build codes for
-		 * @param code_length output code lengths table
-		 * @param bit_reader bit reader context
-		 */
-		static bool readRawLengths(const uint_fast8_t len_bits, const int read_symbols, const int symbols, unsigned char* code_length, DeflateBitReader& bit_reader) noexcept
-		{
-			SOUP_IF_UNLIKELY (read_symbols < 0 || read_symbols > kMaxSymbols || symbols < 0 || symbols > kMaxSymbols || read_symbols > symbols)
-			{
-				return false;
-			}
-
-			int i = 0;
-			while (i < read_symbols)
-			{
-				uint8_t length;
-				SOUP_RETHROW_FALSE(bit_reader.u8(len_bits, length));
-				code_length[code_len_syms[i++]] = length;
-			}
-			while (i < symbols)
-			{
-				code_length[code_len_syms[i++]] = 0;
-			}
-
-			return true;
-		}
-
-		/**
-		 * Read huffman-encoded code lengths
-		 *
-		 * @param tables_rev_symbol_table reverse lookup table for code lengths
-		 * @param read_symbols number of symbols actually read
-		 * @param symbols number of symbols to build codes for
-		 * @param code_length output code lengths table
-		 * @param bit_reader bit reader context
-		 */
-		bool readLength(const unsigned int* tables_rev_symbol_table, const int read_symbols, const int symbols, unsigned char* code_length, DeflateBitReader& bit_reader) noexcept
-		{
-			int i;
-			if (read_symbols < 0 || symbols < 0 || read_symbols > symbols)
-				return false;
-
-			i = 0;
-			unsigned int previous_length = 0;
-
-			while (i < read_symbols)
-			{
-				unsigned int length = this->readValue(tables_rev_symbol_table, bit_reader);
-				if (length == -1)
-					return false;
-
-				if (length < 16)
-				{
-					previous_length = length;
-					code_length[i++] = previous_length;
-				}
-				else
-				{
-					unsigned int run_length = 0;
-
-					if (length == 16)
-					{
-						uint8_t extra_run_length;
-						SOUP_RETHROW_FALSE(bit_reader.u8(2, extra_run_length));
-						run_length = 3 + static_cast<unsigned int>(extra_run_length);
-					}
-					else if (length == 17)
-					{
-						uint8_t extra_run_length;
-						SOUP_RETHROW_FALSE(bit_reader.u8(3, extra_run_length));
-						previous_length = 0;
-						run_length = 3 + static_cast<unsigned int>(extra_run_length);
-					}
-					else if (length == 18)
-					{
-						uint8_t extra_run_length;
-						SOUP_RETHROW_FALSE(bit_reader.u8(7, extra_run_length));
-						previous_length = 0;
-						run_length = 11 + static_cast<unsigned int>(extra_run_length);
-					}
-
-					while (run_length && i < read_symbols)
-					{
-						code_length[i++] = previous_length;
-						run_length--;
-					}
-				}
-			}
-
-			while (i < symbols)
-				code_length[i++] = 0;
-			return true;
-		}
-
-		/**
-		 * Decode next symbol
-		 *
-		 * @param rev_symbol_table reverse lookup table
-		 * @param bit_reader bit reader context
-		 *
-		 * @return symbol, or -1 for error
-		 */
-		unsigned int readValue(const unsigned int* rev_symbol_table, DeflateBitReader& bit_reader) noexcept
-		{
-			unsigned int stream = bit_reader.peek16();
-			unsigned int fast_sym_bits = this->fast_symbol_[stream & ((1 << kFastSymbolBits) - 1)];
-			if (fast_sym_bits)
-			{
-				bit_reader.discardPeeked(fast_sym_bits >> 24);
-				return fast_sym_bits & 0xffffff;
-			}
-			const unsigned int* rev_code_length_table = rev_symbol_table + this->symbols_;
-			unsigned int code_word = 0;
-			int bits = 1;
-
-			do
-			{
-				code_word |= (stream & 1);
-
-				unsigned int table_index = this->start_index_[bits] + code_word;
-				if (table_index < this->symbols_)
-				{
-					if (bits == rev_code_length_table[table_index])
-					{
-						bit_reader.discardPeeked(bits);
-						return rev_symbol_table[table_index];
-					}
-				}
-				code_word <<= 1;
-				stream >>= 1;
-				bits++;
-			} while (bits < 16);
-
-			return -1;
-		}
-	};
-
 	static unsigned int copy_stored(DeflateBitReader& bit_reader, unsigned char* out, size_t out_offset, size_t block_size_max) noexcept
 	{
 		bit_reader.finishByte();
@@ -396,6 +109,34 @@ NAMESPACE_SOUP
 		return stored_length;
 	}
 
+	constexpr auto kCodeLenSyms = 19;
+
+	static const uint8_t code_len_syms[kCodeLenSyms] = { 16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15 };
+
+	bool huffman::Decoder::readRawLengths(const uint_fast8_t len_bits, const int read_symbols, const int symbols, unsigned char* code_length, MemoryBitReader& bit_reader) noexcept
+	{
+		SOUP_IF_UNLIKELY (read_symbols < 0 || read_symbols > kMaxSymbols || symbols < 0 || symbols > kMaxSymbols || read_symbols > symbols)
+		{
+			return false;
+		}
+
+		int i = 0;
+		while (i < read_symbols)
+		{
+			uint8_t length;
+			SOUP_RETHROW_FALSE(bit_reader.u8(len_bits, length));
+			code_length[code_len_syms[i++]] = length;
+		}
+		while (i < symbols)
+		{
+			code_length[code_len_syms[i++]] = 0;
+		}
+
+		return true;
+	}
+
+	using HuffmanDecoder = huffman::Decoder;
+
 	static unsigned int decompress_block(DeflateBitReader& br, bool dynamic_block, unsigned char* out, size_t out_offset, size_t block_size_max) noexcept
 	{
 		HuffmanDecoder literals_decoder;
@@ -407,7 +148,7 @@ NAMESPACE_SOUP
 		if (dynamic_block)
 		{
 			HuffmanDecoder tables_decoder;
-			unsigned char code_length[kLiteralSyms + kOffsetSyms];
+			unsigned char code_length[std::max(kLiteralSyms, kOffsetSyms)];
 			unsigned int tables_rev_sym_table[kCodeLenSyms * 2];
 
 			unsigned int literal_syms;
@@ -432,18 +173,18 @@ NAMESPACE_SOUP
 				return -1;
 			}
 
-			unsigned int code_len_syms;
-			SOUP_IF_UNLIKELY (!br.t(4, code_len_syms))
+			unsigned int num_code_len_syms;
+			SOUP_IF_UNLIKELY (!br.t(4, num_code_len_syms))
 			{
 				return -1;
 			}
-			code_len_syms += 4;
-			SOUP_IF_UNLIKELY (code_len_syms > kCodeLenSyms)
+			num_code_len_syms += 4;
+			SOUP_IF_UNLIKELY (num_code_len_syms > kCodeLenSyms)
 			{
 				return -1;
 			}
 
-			SOUP_IF_UNLIKELY (!HuffmanDecoder::readRawLengths(kCodeLenBits, code_len_syms, kCodeLenSyms, code_length, br))
+			SOUP_IF_UNLIKELY (!HuffmanDecoder::readRawLengths(kCodeLenBits, num_code_len_syms, kCodeLenSyms, code_length, br))
 			{
 				return -1;
 			}
