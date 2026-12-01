@@ -1215,7 +1215,6 @@
     <ClInclude Include="Task.hpp" />
     <ClInclude Include="TaskGuard.hpp" />
     <ClInclude Include="Timer.hpp" />
-    <ClInclude Include="TinyPngOut.hpp" />
     <ClInclude Include="TreeReader.hpp" />
     <ClInclude Include="gmText.hpp" />
     <ClInclude Include="version_compare.hpp" />
@@ -1609,7 +1608,6 @@
     <ClCompile Include="Task.cpp" />
     <ClCompile Include="textmate_grammar.cpp" />
     <ClCompile Include="time.cpp" />
-    <ClCompile Include="TinyPngOut.cpp" />
     <ClCompile Include="TreeReader.cpp" />
     <ClCompile Include="TreeWriter.cpp" />
     <ClCompile Include="gmText.cpp" />

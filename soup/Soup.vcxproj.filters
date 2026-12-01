@@ -766,9 +766,6 @@
     <ClInclude Include="Exception.hpp">
       <Filter>util</Filter>
     </ClInclude>
-    <ClInclude Include="TinyPngOut.hpp">
-      <Filter>vis</Filter>
-    </ClInclude>
     <ClInclude Include="UniquePtr.hpp">
       <Filter>mem</Filter>
     </ClInclude>
@@ -2080,9 +2077,6 @@
     </ClCompile>
     <ClCompile Include="FactoriseProofOfWork.cpp">
       <Filter>crypto\proof_of_work</Filter>
-    </ClCompile>
-    <ClCompile Include="TinyPngOut.cpp">
-      <Filter>vis</Filter>
     </ClCompile>
     <ClCompile Include="time.cpp">
       <Filter>util\time</Filter>
