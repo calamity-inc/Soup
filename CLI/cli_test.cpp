@@ -1560,6 +1560,8 @@ static void unit_io()
 		bw.t(9, 500);
 		bw.finishByte();
 		assert(w.data == "\xf4\x01");
+		bw.finishByte();
+		assert(w.data == "\xf4\x01");
 	});
 	test("MemoryRefReader", []
 	{

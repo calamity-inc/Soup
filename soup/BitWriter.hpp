@@ -30,10 +30,14 @@ NAMESPACE_SOUP
 
 		bool finishByte() noexcept
 		{
-			uint8_t byte = buffer & 0xff;
-			buffer = 0;
-			bit_idx = 0;
-			return w->u8(byte);
+			if (!isByteAligned())
+			{
+				uint8_t byte = buffer & 0xff;
+				buffer = 0;
+				bit_idx = 0;
+				return w->u8(byte);
+			}
+			return true;
 		}
 
 	protected:
