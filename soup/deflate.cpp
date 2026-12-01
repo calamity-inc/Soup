@@ -148,7 +148,7 @@ NAMESPACE_SOUP
 		if (dynamic_block)
 		{
 			HuffmanDecoder tables_decoder;
-			unsigned char code_length[std::max(kLiteralSyms, kOffsetSyms)];
+			unsigned char code_length[kLiteralSyms + kOffsetSyms];
 			unsigned int tables_rev_sym_table[kCodeLenSyms * 2];
 
 			unsigned int literal_syms;
