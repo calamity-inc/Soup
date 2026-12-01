@@ -44,12 +44,6 @@ SOFTWARE.
 
 NAMESPACE_SOUP
 {
-#ifdef X64BIT_SHIFTER
-	using shifter_t = uint64_t;
-#else
-	using shifter_t = uint32_t;
-#endif
-
 	#define MATCHLEN_PAIR(__base,__dispbits) ((__base) | ((__dispbits) << 16) | 0x8000)
 	#define OFFSET_PAIR(__base,__dispbits) ((__base) | ((__dispbits) << 16))
 
@@ -80,26 +74,6 @@ NAMESPACE_SOUP
 	{
 		using deflate::DecompressionContext::DecompressionContext;
 
-		/** Refill 32 bits at a time if the architecture allows it, otherwise do nothing. */
-		void refill32() noexcept
-		{
-		}
-
-		/**
-		 * Consume variable bit-length value, after reading it with PeekBits()
-		 *
-		 * @param n size of value to consume, in bits
-		 */
-		void consumeBits(const int n) noexcept
-		{
-			discardPeeked(n);
-		}
-
-		void modifyInBlock(const int v) noexcept
-		{
-			this->offset += v;
-		}
-
 		/**
 		 * Read variable bit-length value
 		 *
@@ -115,23 +89,6 @@ NAMESPACE_SOUP
 				return val;
 			}
 			return -1;
-		}
-
-		/**
-		 * Peek at a 16-bit value in the bitstream (lookahead)
-		 *
-		 * @return value
-		 */
-		[[nodiscard]] unsigned int peekBits() noexcept
-		{
-			return peek16();
-		}
-
-		/** Re-align bitstream on a byte */
-		bool alignToByte() noexcept
-		{
-			finishByte();
-			return true;
 		}
 
 		[[nodiscard]] const uint8_t* getInBlock() noexcept { return this->data + this->offset; };
@@ -398,11 +355,11 @@ NAMESPACE_SOUP
 		 */
 		unsigned int readValue(const unsigned int* rev_symbol_table, DeflateBitReader& bit_reader) noexcept
 		{
-			unsigned int stream = bit_reader.peekBits();
+			unsigned int stream = bit_reader.peek16();
 			unsigned int fast_sym_bits = this->fast_symbol_[stream & ((1 << kFastSymbolBits) - 1)];
 			if (fast_sym_bits)
 			{
-				bit_reader.consumeBits(fast_sym_bits >> 24);
+				bit_reader.discardPeeked(fast_sym_bits >> 24);
 				return fast_sym_bits & 0xffffff;
 			}
 			const unsigned int* rev_code_length_table = rev_symbol_table + this->symbols_;
@@ -418,7 +375,7 @@ NAMESPACE_SOUP
 				{
 					if (bits == rev_code_length_table[table_index])
 					{
-						bit_reader.consumeBits(bits);
+						bit_reader.discardPeeked(bits);
 						return rev_symbol_table[table_index];
 					}
 				}
@@ -433,10 +390,7 @@ NAMESPACE_SOUP
 
 	static unsigned int copy_stored(DeflateBitReader& bit_reader, unsigned char* out, size_t out_offset, size_t block_size_max) noexcept
 	{
-		SOUP_IF_UNLIKELY (!bit_reader.alignToByte())
-		{
-			return -1;
-		}
+		bit_reader.finishByte();
 
 		SOUP_IF_UNLIKELY ((bit_reader.getInBlock() + 4) > bit_reader.getInBlockEnd())
 		{
@@ -444,10 +398,10 @@ NAMESPACE_SOUP
 		}
 
 		uint16_t stored_length = ((unsigned short)bit_reader.getInBlock()[0]) | (((unsigned short)bit_reader.getInBlock()[1]) << 8);
-		bit_reader.modifyInBlock(2);
+		bit_reader.offset += 2;
 
 		uint16_t neg_stored_length = ((unsigned short)bit_reader.getInBlock()[0]) | (((unsigned short)bit_reader.getInBlock()[1]) << 8);
-		bit_reader.modifyInBlock(2);
+		bit_reader.offset += 2;
 
 		SOUP_IF_UNLIKELY (stored_length != (uint16_t)~neg_stored_length)
 		{
@@ -460,7 +414,7 @@ NAMESPACE_SOUP
 		}
 
 		memcpy(out + out_offset, bit_reader.getInBlock(), stored_length);
-		bit_reader.modifyInBlock(stored_length);
+		bit_reader.offset += stored_length;
 
 		return stored_length;
 	}
@@ -596,8 +550,6 @@ NAMESPACE_SOUP
 
 		while (true)
 		{
-			br.refill32();
-
 			unsigned int literals_code_word = literals_decoder.readValue(literals_rev_sym_table, br);
 			if (literals_code_word < 256)
 			{
@@ -882,7 +834,7 @@ NAMESPACE_SOUP
 
 		decompressed_size = current_out_offset;
 
-		br.alignToByte();
+		br.finishByte();
 		current_compressed_data = br.getInBlock();
 
 		unsigned int stored_check_sum;
