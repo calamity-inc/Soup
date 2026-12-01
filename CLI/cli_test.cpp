@@ -2850,7 +2850,7 @@ static double ffi_mixed_args_func(uintptr_t a, native_float_t b, uintptr_t c, na
 	return static_cast<native_float_t>(y) * z;
 }
 
-static int ffi_variadic_func(uintptr_t count, ...)
+static uintptr_t ffi_variadic_func(uintptr_t count, ...)
 {
 	uintptr_t result = 0;
 	va_list args;

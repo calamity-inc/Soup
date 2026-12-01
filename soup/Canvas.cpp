@@ -607,7 +607,7 @@ NAMESPACE_SOUP
 	// To print such a value: std::cout << (char)(val >> 24) << (char)(val >> 16) << (char)(val >> 8) << (char)val;
 	#define TEXT2DWORD(str) (((uint32_t)str[0] << 24) | ((uint32_t)str[1] << 16) | ((uint32_t)str[2] << 8) | str[3])
 
-	[[nodiscard]] uint32_t png_read_header(Reader& r, std::string& data) noexcept
+	[[nodiscard]] static uint32_t png_read_chunk(Reader& r, std::string& data) noexcept
 	{
 		uint32_t length, type_be, crc;
 		r.u32_be(length);
@@ -621,7 +621,7 @@ NAMESPACE_SOUP
 	}
 
 	// Paeth predictor from the PNG spec
-	static uint8_t png_paeth(uint8_t a, uint8_t b, uint8_t c) noexcept
+	[[nodiscard]] static uint8_t png_paeth(uint8_t a, uint8_t b, uint8_t c) noexcept
 	{
 		const int p = (int)a + (int)b - (int)c;
 		const int pa = std::abs(p - (int)a);
@@ -633,7 +633,7 @@ NAMESPACE_SOUP
 	}
 
 	// Reverses PNG scanline filtering in place. Each line is: [filter byte][line_bytes of data].
-	static bool png_unfilter(uint8_t* data, uint32_t height, size_t line_bytes, size_t bpp) SOUP_EXCAL
+	[[nodiscard]] static bool png_unfilter(uint8_t* data, uint32_t height, size_t line_bytes, size_t bpp) SOUP_EXCAL
 	{
 		const size_t stride = line_bytes + 1;
 		const std::vector<uint8_t> zero_row(line_bytes, 0); // "previous row" for y == 0
@@ -697,7 +697,7 @@ NAMESPACE_SOUP
 		SOUP_RETHROW_FALSE(r.raw(header, sizeof(header)));
 		SOUP_RETHROW_FALSE(memcmp(header, expected_header, sizeof(header)) == 0);
 		std::string ihdr;
-		SOUP_RETHROW_FALSE(png_read_header(r, ihdr) == TEXT2DWORD("IHDR"));
+		SOUP_RETHROW_FALSE(png_read_chunk(r, ihdr) == TEXT2DWORD("IHDR"));
 		uint32_t width, height;
 		uint8_t color_type;
 		{
@@ -718,7 +718,7 @@ NAMESPACE_SOUP
 		while (r.hasMore())
 		{
 			std::string data;
-			switch (png_read_header(r, data))
+			switch (png_read_chunk(r, data))
 			{
 			case TEXT2DWORD("PLTE"):
 				palette = std::move(data);
