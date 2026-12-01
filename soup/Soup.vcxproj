@@ -1088,6 +1088,7 @@
     <ClInclude Include="TlsExtAlpn.hpp" />
     <ClInclude Include="TlsSignatureScheme.hpp" />
     <ClInclude Include="TransientToken.hpp" />
+    <ClInclude Include="trip.hpp" />
     <ClInclude Include="truHostTask.hpp" />
     <ClInclude Include="tunables.hpp" />
     <ClInclude Include="UniqueList.hpp" />

@@ -151,7 +151,8 @@ NAMESPACE_SOUP
 		class Decoder
 		{
 		public:
-			static constexpr auto kMaxSymbols = 288;
+			static constexpr auto kMaxSymbols = 1 << 16;
+			static constexpr auto kMaxSymbolsDeflate = 288;
 			static constexpr auto kFastSymbolBits = 10;
 
 		private:

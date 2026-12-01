@@ -30,6 +30,11 @@ NAMESPACE_SOUP
 			return buffer_size != 0 || getStream().hasMore();
 		}
 
+		[[nodiscard]] size_t getBitPosition() const noexcept
+		{
+			return r->getPosition() * 8 - buffer_size;
+		}
+
 		void finishByte() noexcept
 		{
 			const auto buffered_bytes = buffer_size / 8;

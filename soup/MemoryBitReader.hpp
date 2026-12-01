@@ -25,6 +25,11 @@ NAMESPACE_SOUP
 		{
 		}
 
+		[[nodiscard]] size_t getBitPosition() const noexcept
+		{
+			return offset * 8 - buffer_size;
+		}
+
 		void finishByte() noexcept
 		{
 			const auto buffered_bytes = buffer_size / 8;
@@ -35,10 +40,7 @@ NAMESPACE_SOUP
 
 		bool _refill() noexcept
 		{
-			SOUP_IF_UNLIKELY (offset >= size)
-			{
-				return false;
-			}
+			SOUP_RETHROW_FALSE(offset < size);
 			buffer_data |= (static_cast<uint32_t>(data[offset++]) << buffer_size);
 			buffer_size += 8;
 			return true;

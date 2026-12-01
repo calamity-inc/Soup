@@ -40,7 +40,7 @@ NAMESPACE_SOUP
 		template <typename T>
 		bool t(uint_fast8_t bits, T& out) noexcept
 		{
-			uint8_t i = 0;
+			uint_fast8_t i = 0;
 			out = 0;
 			uint8_t tmp;
 			while (bits > 8)

@@ -28,6 +28,11 @@ NAMESPACE_SOUP
 			return bit_idx == 0;
 		}
 
+		[[nodiscard]] size_t getBitPosition() const noexcept
+		{
+			return w->getPosition() * 8 + bit_idx;
+		}
+
 		bool finishByte() noexcept
 		{
 			if (!isByteAligned())

@@ -115,7 +115,7 @@ NAMESPACE_SOUP
 
 	bool huffman::Decoder::readRawLengths(const uint_fast8_t len_bits, const int read_symbols, const int symbols, unsigned char* code_length, MemoryBitReader& bit_reader) noexcept
 	{
-		SOUP_IF_UNLIKELY (read_symbols < 0 || read_symbols > kMaxSymbols || symbols < 0 || symbols > kMaxSymbols || read_symbols > symbols)
+		SOUP_IF_UNLIKELY (read_symbols < 0 || read_symbols > kMaxSymbolsDeflate || symbols < 0 || symbols > kMaxSymbolsDeflate || read_symbols > symbols)
 		{
 			return false;
 		}
