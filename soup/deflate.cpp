@@ -74,23 +74,6 @@ NAMESPACE_SOUP
 	{
 		using deflate::DecompressionContext::DecompressionContext;
 
-		/**
-		 * Read variable bit-length value
-		 *
-		 * @param n size of value in bits (number of bits to read), 0..16
-		 *
-		 * @return value, or -1 for failure
-		 */
-		[[nodiscard]] unsigned int getBits(const int n) noexcept
-		{
-			uint16_t val;
-			SOUP_IF_LIKELY (t(n, val))
-			{
-				return val;
-			}
-			return -1;
-		}
-
 		[[nodiscard]] const uint8_t* getInBlock() noexcept { return this->data + this->offset; };
 		[[nodiscard]] const uint8_t* getInBlockEnd() noexcept { return this->data + this->size; };
 	};
@@ -250,23 +233,20 @@ NAMESPACE_SOUP
 		 * @param code_length output code lengths table
 		 * @param bit_reader bit reader context
 		 */
-		static bool readRawLengths(const int len_bits, const int read_symbols, const int symbols, unsigned char* code_length, DeflateBitReader& bit_reader) noexcept
+		static bool readRawLengths(const uint_fast8_t len_bits, const int read_symbols, const int symbols, unsigned char* code_length, DeflateBitReader& bit_reader) noexcept
 		{
-			int i;
-
-			if (read_symbols < 0 || read_symbols > kMaxSymbols || symbols < 0 || symbols > kMaxSymbols || read_symbols > symbols)
-				return false;
-
-			i = 0;
-			while (i < read_symbols)
+			SOUP_IF_UNLIKELY (read_symbols < 0 || read_symbols > kMaxSymbols || symbols < 0 || symbols > kMaxSymbols || read_symbols > symbols)
 			{
-				unsigned int length = bit_reader.getBits(len_bits);
-				if (length == -1)
-					return false;
-
-				code_length[code_len_syms[i++]] = length;
+				return false;
 			}
 
+			int i = 0;
+			while (i < read_symbols)
+			{
+				uint8_t length;
+				SOUP_RETHROW_FALSE(bit_reader.u8(len_bits, length));
+				code_length[code_len_syms[i++]] = length;
+			}
 			while (i < symbols)
 			{
 				code_length[code_len_syms[i++]] = 0;
@@ -310,26 +290,23 @@ NAMESPACE_SOUP
 
 					if (length == 16)
 					{
-						int extra_run_length = bit_reader.getBits(2);
-						if (extra_run_length == -1)
-							return false;
-						run_length = 3 + extra_run_length;
+						uint8_t extra_run_length;
+						SOUP_RETHROW_FALSE(bit_reader.u8(2, extra_run_length));
+						run_length = 3 + static_cast<unsigned int>(extra_run_length);
 					}
 					else if (length == 17)
 					{
-						int extra_run_length = bit_reader.getBits(3);
-						if (extra_run_length == -1)
-							return false;
+						uint8_t extra_run_length;
+						SOUP_RETHROW_FALSE(bit_reader.u8(3, extra_run_length));
 						previous_length = 0;
-						run_length = 3 + extra_run_length;
+						run_length = 3 + static_cast<unsigned int>(extra_run_length);
 					}
 					else if (length == 18)
 					{
-						int extra_run_length = bit_reader.getBits(7);
-						if (extra_run_length == -1)
-							return false;
+						uint8_t extra_run_length;
+						SOUP_RETHROW_FALSE(bit_reader.u8(7, extra_run_length));
 						previous_length = 0;
-						run_length = 11 + extra_run_length;
+						run_length = 11 + static_cast<unsigned int>(extra_run_length);
 					}
 
 					while (run_length && i < read_symbols)
@@ -433,8 +410,8 @@ NAMESPACE_SOUP
 			unsigned char code_length[kLiteralSyms + kOffsetSyms];
 			unsigned int tables_rev_sym_table[kCodeLenSyms * 2];
 
-			unsigned int literal_syms = br.getBits(5);
-			SOUP_IF_UNLIKELY (literal_syms == -1)
+			unsigned int literal_syms;
+			SOUP_IF_UNLIKELY (!br.t(5, literal_syms))
 			{
 				return -1;
 			}
@@ -444,8 +421,8 @@ NAMESPACE_SOUP
 				return -1;
 			}
 
-			unsigned int offset_syms = br.getBits(5);
-			SOUP_IF_UNLIKELY (offset_syms == -1)
+			unsigned int offset_syms;
+			SOUP_IF_UNLIKELY (!br.t(5, offset_syms))
 			{
 				return -1;
 			}
@@ -455,8 +432,8 @@ NAMESPACE_SOUP
 				return -1;
 			}
 
-			unsigned int code_len_syms = br.getBits(4);
-			SOUP_IF_UNLIKELY (code_len_syms == -1)
+			unsigned int code_len_syms;
+			SOUP_IF_UNLIKELY (!br.t(4, code_len_syms))
 			{
 				return -1;
 			}
@@ -571,12 +548,11 @@ NAMESPACE_SOUP
 					return -1;
 				}
 
-				unsigned int match_length = br.getBits((literals_code_word >> 16) & 15);
-				SOUP_IF_UNLIKELY (match_length == -1)
+				unsigned int match_length;
+				SOUP_IF_UNLIKELY (!br.t((literals_code_word >> 16) & 15, match_length))
 				{
 					return -1;
 				}
-
 				match_length += (literals_code_word & 0x7fff);
 
 				unsigned int offset_code_word = offset_decoder.readValue(offset_rev_sym_table, br);
@@ -585,12 +561,11 @@ NAMESPACE_SOUP
 					return -1;
 				}
 
-				unsigned int match_offset = br.getBits((offset_code_word >> 16) & 15);
-				SOUP_IF_UNLIKELY (match_offset == -1)
+				unsigned int match_offset;
+				SOUP_IF_UNLIKELY (!br.t((offset_code_word >> 16) & 15, match_offset))
 				{
 					return -1;
 				}
-
 				match_offset += (offset_code_word & 0x7fff);
 
 				const unsigned char* src = current_out - match_offset;
@@ -889,8 +864,9 @@ NAMESPACE_SOUP
 	unsigned int deflate::decompressBlock(DecompressionContext& ctx, uint8_t* out, size_t current_out_offset, size_t max_decompressed_size, bool& final_block) noexcept
 	{
 		auto& br = reinterpret_cast<DeflateBitReader&>(ctx);
-		final_block = br.getBits(1);
-		const auto block_type = br.getBits(2);
+		br.b(final_block);
+		uint8_t block_type = 3;
+		br.u8(2, block_type);
 		switch (block_type)
 		{
 		case 0:

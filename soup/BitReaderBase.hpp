@@ -10,7 +10,7 @@ NAMESPACE_SOUP
 	struct BitReaderBase
 	{
 		uint32_t buffer_data = 0;
-		uint8_t buffer_size = 0;
+		uint_fast8_t buffer_size = 0;
 
 		bool b(bool& out) noexcept
 		{
@@ -24,7 +24,7 @@ NAMESPACE_SOUP
 			return true;
 		}
 
-		bool u8(uint8_t bits, uint8_t& out) noexcept
+		bool u8(uint_fast8_t bits, uint8_t& out) noexcept
 		{
 			SOUP_ASSUME(bits <= 8);
 			if (buffer_size < bits)
@@ -38,7 +38,7 @@ NAMESPACE_SOUP
 		}
 
 		template <typename T>
-		bool t(uint8_t bits, T& out) noexcept
+		bool t(uint_fast8_t bits, T& out) noexcept
 		{
 			uint8_t i = 0;
 			out = 0;
@@ -61,7 +61,7 @@ NAMESPACE_SOUP
 			return buffer_data & 0xffff;
 		}
 
-		void discardPeeked(uint8_t bits) noexcept
+		void discardPeeked(uint_fast8_t bits) noexcept
 		{
 			SOUP_ASSUME(bits >= buffer_size);
 			buffer_data >>= bits;
