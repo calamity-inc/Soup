@@ -712,7 +712,7 @@ NAMESPACE_SOUP
 			SOUP_RETHROW_FALSE(r.u8(tmp) && tmp == 0);
 		}
 		SOUP_RETHROW_FALSE(color_type == 2 || color_type == 3);
-		std::cout << width << "x" << height << " image\n";
+		//std::cout << width << "x" << height << " image\n";
 		std::string palette;
 		Canvas c(width, height);
 		while (r.hasMore())
