@@ -367,7 +367,7 @@ NAMESPACE_SOUP
 			return true;
 		}
 
-		// Reader-specific
+		// Reader-specific. Lines are outputted without their ending markers.
 		virtual bool getLine(std::string& line) SOUP_EXCAL
 		{
 			line.clear();
@@ -376,11 +376,17 @@ NAMESPACE_SOUP
 			{
 				if (c == '\n')
 				{
+				_remove_cr_and_return_true:
+					if (line.back() == '\r')
+					{
+						line.pop_back();
+					}
 					return true;
 				}
 				line.push_back(c);
 			}
-			return !line.empty();
+			SOUP_RETHROW_FALSE(!line.empty());
+			goto _remove_cr_and_return_true;
 		}
 	};
 }

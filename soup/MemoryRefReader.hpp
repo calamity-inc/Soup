@@ -8,7 +8,7 @@
 
 NAMESPACE_SOUP
 {
-	class MemoryRefReader final : public Reader
+	class MemoryRefReader : public Reader
 	{
 	public:
 		const uint8_t* data;
@@ -30,8 +30,6 @@ NAMESPACE_SOUP
 			: MemoryRefReader(t.data(), t.size())
 		{
 		}
-
-		~MemoryRefReader() final = default;
 
 		void setData(const void* data, size_t size) noexcept
 		{
@@ -81,6 +79,30 @@ NAMESPACE_SOUP
 				return this->data + this->offset;
 			}
 			return nullptr;
+		}
+
+		bool getLine(std::string& line) SOUP_EXCAL final
+		{
+			size_t next = std::string_view((const char*)data, size).find('\n', offset);
+			SOUP_IF_LIKELY (next != std::string_view::npos)
+			{
+				line = std::string((const char*)data + offset, next - offset);
+				offset = next + 1;
+			_remove_cr_and_return_true:
+				if (line.back() == '\r')
+				{
+					line.pop_back();
+				}
+				return true;
+			}
+			// We're on the last line
+			if (offset != size) // Not the last byte?
+			{
+				line = std::string((const char*)data + offset, size - offset);
+				offset = size;
+				goto _remove_cr_and_return_true;
+			}
+			return false;
 		}
 
 		// Forcefully devirtualize and inline some primitives

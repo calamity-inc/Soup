@@ -337,28 +337,7 @@
     <ClInclude Include="JsonNodeType.hpp">
       <Filter>data\json</Filter>
     </ClInclude>
-    <ClInclude Include="Reader.hpp">
-      <Filter>io\stream</Filter>
-    </ClInclude>
-    <ClInclude Include="FileReader.hpp">
-      <Filter>io\stream</Filter>
-    </ClInclude>
-    <ClInclude Include="StringReader.hpp">
-      <Filter>io\stream</Filter>
-    </ClInclude>
     <ClInclude Include="ioBase.hpp">
-      <Filter>io\stream</Filter>
-    </ClInclude>
-    <ClInclude Include="IstreamReader.hpp">
-      <Filter>io\stream</Filter>
-    </ClInclude>
-    <ClInclude Include="Writer.hpp">
-      <Filter>io\stream</Filter>
-    </ClInclude>
-    <ClInclude Include="OstreamWriter.hpp">
-      <Filter>io\stream</Filter>
-    </ClInclude>
-    <ClInclude Include="StringWriter.hpp">
       <Filter>io\stream</Filter>
     </ClInclude>
     <ClInclude Include="JsonObject.hpp">
@@ -480,9 +459,6 @@
     </ClInclude>
     <ClInclude Include="unicode.hpp">
       <Filter>data\enc</Filter>
-    </ClInclude>
-    <ClInclude Include="FileWriter.hpp">
-      <Filter>io\stream</Filter>
     </ClInclude>
     <ClInclude Include="YubikeyValidator.hpp">
       <Filter>crypto</Filter>
@@ -751,12 +727,6 @@
     <ClInclude Include="dnsRawResolver.hpp">
       <Filter>net\dns\resolver</Filter>
     </ClInclude>
-    <ClInclude Include="MemoryRefReader.hpp">
-      <Filter>io\stream</Filter>
-    </ClInclude>
-    <ClInclude Include="StringRefWriter.hpp">
-      <Filter>io\stream</Filter>
-    </ClInclude>
     <ClInclude Include="HashProofOfWork.hpp">
       <Filter>crypto\proof_of_work</Filter>
     </ClInclude>
@@ -852,12 +822,6 @@
     </ClInclude>
     <ClInclude Include="Buffer.hpp">
       <Filter>data\container</Filter>
-    </ClInclude>
-    <ClInclude Include="BufferRefWriter.hpp">
-      <Filter>io\stream</Filter>
-    </ClInclude>
-    <ClInclude Include="BufferWriter.hpp">
-      <Filter>io\stream</Filter>
     </ClInclude>
     <ClInclude Include="netInfo.hpp">
       <Filter>net</Filter>
@@ -1698,6 +1662,45 @@
     <ClInclude Include="trip.hpp">
       <Filter>data\enc</Filter>
     </ClInclude>
+    <ClInclude Include="FileReader.hpp">
+      <Filter>io\stream\reader</Filter>
+    </ClInclude>
+    <ClInclude Include="BufferRefWriter.hpp">
+      <Filter>io\stream\writer</Filter>
+    </ClInclude>
+    <ClInclude Include="BufferWriter.hpp">
+      <Filter>io\stream\writer</Filter>
+    </ClInclude>
+    <ClInclude Include="FileWriter.hpp">
+      <Filter>io\stream\writer</Filter>
+    </ClInclude>
+    <ClInclude Include="IstreamReader.hpp">
+      <Filter>io\stream\reader</Filter>
+    </ClInclude>
+    <ClInclude Include="OstreamWriter.hpp">
+      <Filter>io\stream\writer</Filter>
+    </ClInclude>
+    <ClInclude Include="Reader.hpp">
+      <Filter>io\stream\reader</Filter>
+    </ClInclude>
+    <ClInclude Include="Writer.hpp">
+      <Filter>io\stream\writer</Filter>
+    </ClInclude>
+    <ClInclude Include="StringWriter.hpp">
+      <Filter>io\stream\writer</Filter>
+    </ClInclude>
+    <ClInclude Include="StringRefWriter.hpp">
+      <Filter>io\stream\writer</Filter>
+    </ClInclude>
+    <ClInclude Include="StringReader.hpp">
+      <Filter>io\stream\reader</Filter>
+    </ClInclude>
+    <ClInclude Include="MemoryMappedFileReader.hpp">
+      <Filter>io\stream\reader</Filter>
+    </ClInclude>
+    <ClInclude Include="MemoryRefReader.hpp">
+      <Filter>io\stream\reader</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Bytepatch.cpp">
@@ -2104,12 +2107,6 @@
     </ClCompile>
     <ClCompile Include="netInfo.cpp">
       <Filter>net</Filter>
-    </ClCompile>
-    <ClCompile Include="Writer.cpp">
-      <Filter>io\stream</Filter>
-    </ClCompile>
-    <ClCompile Include="Reader.cpp">
-      <Filter>io\stream</Filter>
     </ClCompile>
     <ClCompile Include="Task.cpp">
       <Filter>task</Filter>
@@ -2531,6 +2528,12 @@
     <ClCompile Include="bpe.cpp">
       <Filter>data\enc</Filter>
     </ClCompile>
+    <ClCompile Include="Reader.cpp">
+      <Filter>io\stream\reader</Filter>
+    </ClCompile>
+    <ClCompile Include="Writer.cpp">
+      <Filter>io\stream\writer</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="os">
@@ -2793,6 +2796,12 @@
     </Filter>
     <Filter Include="mem\hooks">
       <UniqueIdentifier>{a7f4aeee-77a2-4381-a5cb-7d9492511b79}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="io\stream\reader">
+      <UniqueIdentifier>{8d9553b3-3f3d-45fd-9f53-62b670cf0ff1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="io\stream\writer">
+      <UniqueIdentifier>{7f4412a7-de2e-49d7-9341-24740d0b7785}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>

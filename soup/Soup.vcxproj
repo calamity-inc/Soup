@@ -977,8 +977,10 @@
     <ClInclude Include="memAllocating.hpp" />
     <ClInclude Include="memHistogram.hpp" />
     <ClInclude Include="MemoryBitReader.hpp" />
+    <ClInclude Include="MemoryMappedFileReader.hpp" />
     <ClInclude Include="MemoryMappedMap.hpp" />
     <ClInclude Include="MemoryMappedRangeMap.hpp" />
+    <ClInclude Include="MemoryRefReader.hpp" />
     <ClInclude Include="memStlAllocator.hpp" />
     <ClInclude Include="netSocketSecurity.hpp" />
     <ClInclude Include="Rc4State.hpp" />
@@ -1210,7 +1212,6 @@
     <ClInclude Include="SharedPtr.hpp" />
     <ClInclude Include="spaceship.hpp" />
     <ClInclude Include="stringifyable.hpp" />
-    <ClInclude Include="MemoryRefReader.hpp" />
     <ClInclude Include="StringRefWriter.hpp" />
     <ClInclude Include="Task.hpp" />
     <ClInclude Include="TaskGuard.hpp" />

@@ -69,6 +69,11 @@ NAMESPACE_SOUP
 			{
 				line = data.substr(offset, next - offset);
 				offset = next + 1;
+			_remove_cr_and_return_true:
+				if (line.back() == '\r')
+				{
+					line.pop_back();
+				}
 				return true;
 			}
 			// We're on the last line
@@ -76,7 +81,7 @@ NAMESPACE_SOUP
 			{
 				line = data.substr(offset);
 				offset = data.size();
-				return true;
+				goto _remove_cr_and_return_true;
 			}
 			return false;
 		}

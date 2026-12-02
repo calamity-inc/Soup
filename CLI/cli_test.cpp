@@ -1611,13 +1611,13 @@ static void unit_io()
 	});
 	test("MemoryRefReader", []
 	{
-		std::string s = "Hello\nWorld";
+		std::string s = "Hello\nWorld\r\n\r\n\n";
 		MemoryRefReader sr(s);
 		std::string line;
-		assert(sr.getLine(line));
-		assert(line == "Hello");
-		assert(sr.getLine(line));
-		assert(line == "World");
+		assert(sr.getLine(line) && line == "Hello");
+		assert(sr.getLine(line) && line == "World"); // CR removed
+		assert(sr.getLine(line) && line == ""); // success with CR removed
+		assert(sr.getLine(line) && line == ""); // success
 		assert(!sr.getLine(line));
 	});
 	test("u64_dyn", []
