@@ -20,16 +20,21 @@ NAMESPACE_SOUP
 		}
 
 		WeakRef(T& inst)
-			: WeakRef(inst.transient_token, &inst)
+			: WeakRef(inst, &T::transient_token)
 		{
 		}
 
-		WeakRef(T* ptr)
-			: WeakRef(ptr->transient_token, ptr)
+		[[deprecated]] WeakRef(T* ptr)
+			: WeakRef(*ptr)
 		{
 		}
 
-		WeakRef(const TransientTokenBase& tt, T* ptr)
+		WeakRef(T& inst, TransientToken T::* tt)
+			: tt(inst.*tt), ptr(&inst)
+		{
+		}
+
+		[[deprecated]] WeakRef(const TransientTokenBase& tt, T* ptr)
 			: tt(tt), ptr(ptr)
 		{
 		}
