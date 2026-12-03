@@ -28,11 +28,12 @@ NAMESPACE_SOUP
 			associate();
 		}
 
-		void operator=(BitString&& b)
+		BitString& operator=(BitString&& b)
 		{
 			sw.data = std::move(b.sw.data);
 			bw = std::move(b.bw);
 			associate();
+			return *this;
 		}
 
 	protected:

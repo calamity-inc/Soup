@@ -28,11 +28,12 @@ NAMESPACE_SOUP
 				b.addr = nullptr;
 			}
 
-			void operator=(Object&& b) noexcept
+			Object& operator=(Object&& b) noexcept
 			{
 				addr = b.addr;
 				deleter = b.deleter;
 				b.addr = nullptr;
+				return *this;
 			}
 
 			~Object()

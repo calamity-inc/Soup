@@ -38,8 +38,8 @@ NAMESPACE_SOUP
 
 		~VirtualFilesystem();
 
-		void operator=(const VirtualFilesystem&) = delete;
-		void operator=(VirtualFilesystem&&) = delete;
+		VirtualFilesystem& operator=(const VirtualFilesystem&) = delete;
+		VirtualFilesystem& operator=(VirtualFilesystem&&) = delete;
 
 		SharedLibrary lib;
 #if SOUP_WINDOWS

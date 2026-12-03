@@ -24,10 +24,11 @@ NAMESPACE_SOUP
 
 		~StringReader() noexcept final = default;
 
-		void operator =(std::string&& new_data) noexcept
+		StringReader& operator =(std::string&& new_data) noexcept
 		{
 			data = std::move(new_data);
 			offset = 0;
+			return *this;
 		}
 
 		bool hasMore() noexcept final

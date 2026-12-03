@@ -54,12 +54,13 @@ NAMESPACE_SOUP
 			tt.reset();
 		}
 		
-		void operator=(const TransientToken& tt) = delete;
+		TransientToken& operator=(const TransientToken& tt) = delete;
 
-		void operator=(TransientToken&& tt) SOUP_EXCAL
+		TransientToken& operator=(TransientToken&& tt) SOUP_EXCAL
 		{
 			sp = std::move(tt.sp);
 			tt.reset();
+			return *this;
 		}
 
 		~TransientToken() noexcept

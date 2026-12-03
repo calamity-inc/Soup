@@ -23,9 +23,10 @@ NAMESPACE_SOUP
 		{
 		}
 
-		void operator =(T value) noexcept
+		Percentage& operator =(T value) noexcept
 		{
 			this->value = value;
+			return *this;
 		}
 
 		operator T& () noexcept

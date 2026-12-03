@@ -61,10 +61,11 @@ NAMESPACE_SOUP
 			}
 		}
 
-		void operator=(AtomicStack&& b) noexcept
+		AtomicStack& operator=(AtomicStack&& b) noexcept
 		{
 			head = b.head.load();
 			b.head = nullptr;
+			return *this;
 		}
 
 		[[nodiscard]] bool empty() const noexcept

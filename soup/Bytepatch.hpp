@@ -28,7 +28,7 @@ NAMESPACE_SOUP
 		~Bytepatch() noexcept;
 
 		Bytepatch(Bytepatch&& b) noexcept;
-		void operator =(Bytepatch&& b) noexcept;
+		Bytepatch& operator =(Bytepatch&& b) noexcept;
 	private:
 		void patchFrom(Bytepatch&& b) noexcept;
 

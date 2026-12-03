@@ -27,10 +27,11 @@ NAMESPACE_SOUP
 		patchFrom(std::move(b));
 	}
 
-	void Bytepatch::operator=(Bytepatch&& b) noexcept
+	Bytepatch& Bytepatch::operator=(Bytepatch&& b) noexcept
 	{
 		restore();
 		patchFrom(std::move(b));
+		return *this;
 	}
 
 	void Bytepatch::patchFrom(Bytepatch&& b) noexcept

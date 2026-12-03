@@ -22,10 +22,11 @@ NAMESPACE_SOUP
 		}
 	}
 
-	void FileRaii::operator=(FileRaii&& b)
+	FileRaii& FileRaii::operator=(FileRaii&& b)
 	{
 		path = std::move(b.path);
 		b.path.clear();
+		return *this;
 	}
 
 	bool FileRaii::exists() const noexcept

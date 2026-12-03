@@ -86,9 +86,10 @@ NAMESPACE_SOUP
 			tunables<T>::internal_register(name_joaat_hash, &value);
 		}
 
-		void operator=(T value) noexcept
+		Tunable& operator=(T value) noexcept
 		{
 			this->value.store(std::move(value));
+			return *this;
 		}
 
 		[[nodiscard]] operator T() const noexcept

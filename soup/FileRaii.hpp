@@ -17,8 +17,8 @@ NAMESPACE_SOUP
 		explicit FileRaii(FileRaii&& b);
 		~FileRaii();
 
-		void operator =(const FileRaii& b) = delete;
-		void operator =(FileRaii&& b);
+		FileRaii& operator =(const FileRaii& b) = delete;
+		FileRaii& operator =(FileRaii&& b);
 
 		[[nodiscard]] operator const std::filesystem::path&() const noexcept
 		{
