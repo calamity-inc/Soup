@@ -12,10 +12,14 @@ NAMESPACE_SOUP
 	private:
 		TransientTokenRef tt;
 	public:
-		T* ptr;
+		union
+		{
+			T* _private_ptr;
+			[[deprecated("Use getPointer() instead")]] T* ptr;
+		};
 
 		WeakRef()
-			: tt(false), ptr(nullptr)
+			: tt(false), _private_ptr(nullptr)
 		{
 		}
 
@@ -30,23 +34,23 @@ NAMESPACE_SOUP
 		}
 
 		WeakRef(T& inst, TransientToken T::* tt)
-			: tt(inst.*tt), ptr(&inst)
+			: tt(inst.*tt), _private_ptr(&inst)
 		{
 		}
 
 		[[deprecated]] WeakRef(const TransientTokenBase& tt, T* ptr)
-			: tt(tt), ptr(ptr)
+			: tt(tt), _private_ptr(ptr)
 		{
 		}
 
 	private:
 		WeakRef(bool valid, T* ptr)
-			: tt(valid), ptr(ptr)
+			: tt(valid), _private_ptr(ptr)
 		{
 		}
 
 	public:
-		[[nodiscard]] static WeakRef makeValidNullptrRef()
+		[[deprecated]] static WeakRef makeValidNullptrRef()
 		{
 			return WeakRef(true, nullptr);
 		}
@@ -61,20 +65,20 @@ NAMESPACE_SOUP
 			// return reinterpret_cast<T*>(reinterpret_cast<uintptr_t>(ptr) * isValid());
 			SOUP_IF_LIKELY (isValid())
 			{
-				return ptr;
+				return _private_ptr;
 			}
 			return nullptr;
 		}
 
 		operator bool() const noexcept
 		{
-			return ptr != nullptr;
+			return _private_ptr != nullptr;
 		}
 
 		void reset() SOUP_EXCAL
 		{
 			tt.reset();
-			ptr = nullptr;
+			_private_ptr = nullptr;
 		}
 	};
 }
