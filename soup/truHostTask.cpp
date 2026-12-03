@@ -15,8 +15,6 @@ NAMESPACE_SOUP
 		};
 		lan_service.on_websocket_message = [](WebSocketMessage& msg, Socket& s, ServerWebService& srv) -> void
 		{
-			// Clang warns about offsetof on non-standard layout which makes no sense to me so let's just reinvent the offsetof wheel...
-			#define SOUP_OFFSETOF(c, m) reinterpret_cast<uintptr_t>(&reinterpret_cast<c*>(0)->m)
 			const auto self = reinterpret_cast<truHostTask*>(reinterpret_cast<uintptr_t>(&srv) - SOUP_OFFSETOF(truHostTask, lan_service));
 			if (msg.data == self->id && !self->out_sock)
 			{
