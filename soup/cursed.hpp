@@ -32,7 +32,7 @@ NAMESPACE_SOUP
 
 
 	template <typename StructT, typename FieldT>
-	uintptr_t offsetofp(FieldT StructT::* ptr)
+	[[nodiscard]] uintptr_t offsetofp(FieldT StructT::* ptr)
 	{
 		return reinterpret_cast<uintptr_t>(&(ub_pointer_cast<StructT*>(nullptr)->*ptr));
 	}
