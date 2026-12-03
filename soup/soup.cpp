@@ -1,6 +1,5 @@
-#include "../bindings/soup.h"
-
 #include "base.hpp"
+#include "../bindings/soup.h"
 
 // Don't want to produce bindings when building Soup as a static lib.
 #if defined(SOUP_STANDALONE) || defined(_WINDLL) || SOUP_EMSCRIPTEN || SOUP_CODE_INSPECTOR
