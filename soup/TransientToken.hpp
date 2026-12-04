@@ -16,7 +16,10 @@ NAMESPACE_SOUP
 	public:
 		TransientToken() noexcept = default;
 
-		TransientToken(const TransientToken&) noexcept = default;
+		TransientToken(const TransientToken&) noexcept
+			: TransientToken() // a class with transient token that is default copy-constructed still gets its own transient token, default construct
+		{
+		}
 
 		TransientToken(TransientToken&& other) noexcept
 			: first_ref(other.first_ref)
@@ -25,15 +28,13 @@ NAMESPACE_SOUP
 			updateRefPointers(this);
 		}
 
-		TransientToken& operator=(const TransientToken&) = default;
-
-		TransientToken& operator=(TransientToken&& other) noexcept
+		TransientToken& operator=(const TransientToken&)
 		{
-			first_ref = other.first_ref;
-			other.first_ref = nullptr;
-			updateRefPointers(this);
+			// a class that is default copy-assigned does not have its transient token changed, no-op
 			return *this;
 		}
+
+		TransientToken& operator=(TransientToken&& other) noexcept;
 
 		~TransientToken() noexcept
 		{
@@ -47,7 +48,7 @@ NAMESPACE_SOUP
 		}
 
 	protected:
-		void updateRefPointers(TransientToken* tt) noexcept;
+		void updateRefPointers(TransientToken* new_addr) noexcept;
 	};
 
 	class TransientTokenRef
@@ -141,6 +142,7 @@ NAMESPACE_SOUP
 			TransientTokenRef** node = &ptr->first_ref;
 			while (*node != from)
 			{
+				SOUP_ASSUME(*node != nullptr);
 				node = &(*node)->next;
 			}
 			*node = to;
@@ -180,5 +182,18 @@ NAMESPACE_SOUP
 		{
 			ref->ptr = new_addr;
 		}
+	}
+
+	inline TransientToken& TransientToken::operator=(TransientToken&& other) noexcept
+	{
+		TransientTokenRef** tail = &first_ref;
+		while (*tail != nullptr)
+		{
+			tail = &(*tail)->next;
+		}
+		*tail = other.first_ref;
+		other.updateRefPointers(this);
+		other.first_ref = nullptr;
+		return *this;
 	}
 }

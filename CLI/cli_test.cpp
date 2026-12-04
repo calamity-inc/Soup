@@ -67,6 +67,9 @@
 #include <Bigint.hpp>
 #include <math.hpp>
 
+// mem
+#include <WeakRef.hpp>
+
 // net.dns.resolver
 #include <dnsResolver.hpp>
 
@@ -2590,6 +2593,68 @@ static void unit_math()
 	});
 }
 
+struct WeakRefTestEntity
+{
+	TransientToken transient_token;
+
+	WeakRefTestEntity() = default;
+	WeakRefTestEntity(const WeakRefTestEntity&) = default;
+	WeakRefTestEntity(WeakRefTestEntity&&) = default;
+	WeakRefTestEntity& operator=(const WeakRefTestEntity&) = default;
+	WeakRefTestEntity& operator=(WeakRefTestEntity&&) = default;
+
+	virtual ~WeakRefTestEntity() = default; // ensure transient_token is not at offset 0
+};
+
+static void test_weakref()
+{
+	// ctors & dtors
+	{
+		auto ent = new WeakRefTestEntity();
+		auto wr1 = new WeakRef(*ent);
+		auto wr2 = new WeakRef(*ent);
+		auto wr3 = new WeakRef(*ent);
+		auto wr4 = new WeakRef(*ent);
+		assert(wr1->getPointer() == ent);
+		assert(wr2->getPointer() == ent);
+		assert(wr3->getPointer() == ent);
+		assert(wr4->getPointer() == ent);
+		delete wr3;
+		assert(wr1->getPointer() == ent);
+		assert(wr2->getPointer() == ent);
+		assert(wr4->getPointer() == ent);
+		delete wr1;
+		assert(wr2->getPointer() == ent);
+		assert(wr4->getPointer() == ent);
+		delete wr4;
+		assert(wr2->getPointer() == ent);
+		auto ent2 = new WeakRefTestEntity(std::move(*ent));
+		delete ent;
+		assert(wr2->getPointer() == ent2);
+		auto ent3 = new WeakRefTestEntity(*ent2);
+		delete ent3;
+		assert(wr2->getPointer() == ent2);
+		delete ent2;
+		assert(wr2->getPointer() == nullptr);
+		delete wr2;
+	}
+	// assignments
+	{
+		WeakRefTestEntity ent1;
+		WeakRefTestEntity ent2;
+		WeakRef wr1(ent1);
+		WeakRef wr2(ent2);
+		assert(wr1.getPointer() == &ent1);
+		assert(wr2.getPointer() == &ent2);
+		ent2 = ent1;
+		assert(wr1.getPointer() == &ent1);
+		assert(wr2.getPointer() == &ent2);
+		ent2 = std::move(ent1);
+		assert(wr1.getPointer() == &ent2);
+		assert(wr2.getPointer() == &ent2);
+	}
+}
+
 static void unit_net_email()
 {
 	test("EmailAddress", []
@@ -3234,6 +3299,10 @@ void cli_test()
 				unit_math_bigint();
 			}
 			unit_math();
+		}
+		unit("mem")
+		{
+			test("weakref", &test_weakref);
 		}
 		unit("net")
 		{
