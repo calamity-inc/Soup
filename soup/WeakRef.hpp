@@ -6,8 +6,8 @@
 
 NAMESPACE_SOUP
 {
-	// GCC does not seem to support member pointers as template parameters?
-	// Clang <18 did not support member pointers to a base class property.
+	// Clang <18 did not support member pointers to base class properties as template parameters
+	// GCC still doesn't: https://gcc.gnu.org/bugzilla/show_bug.cgi?id=114620
 #if SOUP_CPP20 && (!defined(__GNUC__) || defined(__clang__)) && (!defined(__clang_major__) || __clang_major__ >= 18 || SOUP_CODE_INSPECTOR)
 	template <class T, TransientToken T::* ttmember>
 	class WeakRefCustomProperty : public TransientTokenRef
