@@ -39,6 +39,13 @@ NAMESPACE_SOUP
 				const Key* layout;
 				uint8_t buffer[NUM_KEYS];
 			} madlions;
+			struct
+			{
+				float mm_per_count;
+				uint16_t max_count;
+				Key layout[128]; // slot -> key, from the board's keymap
+				uint8_t buffer[NUM_KEYS];
+			} royuan;
 		};
 
 		AnalogueKeyboard() = default;
@@ -104,5 +111,6 @@ NAMESPACE_SOUP
 		[[nodiscard]] std::vector<ActiveKey> getActiveKeysKeychron();
 		[[nodiscard]] std::vector<ActiveKey> getActiveKeysNuphy();
 		[[nodiscard]] std::vector<ActiveKey> getActiveKeysMadlions();
+		[[nodiscard]] std::vector<ActiveKey> getActiveKeysRoyuan();
 	};
 }

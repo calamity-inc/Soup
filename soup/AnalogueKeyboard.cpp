@@ -1,5 +1,6 @@
 #include "AnalogueKeyboard.hpp"
 
+#include <algorithm> // binary_search, find
 #include <cstring> // memset
 
 #include "DigitalKeyboard.hpp"
@@ -7,6 +8,7 @@
 #include "macros.hpp" // COUNT
 #include "MemoryRefReader.hpp"
 #include "NamedMutex.hpp"
+#include "os.hpp"
 #if SOUP_WINDOWS
 #include "Process.hpp"
 #endif
@@ -27,6 +29,191 @@ NAMESPACE_SOUP
 #else
 		return true;
 #endif
+	}
+
+	// VID:PID pairs used by ROYUAN gen2 magnetic boards, from sharkfin's registry (https://github.com/dniminenn/sharkfin). Most are shared with other boards, so the device id decides.
+	static const uint32_t royuan_magnetic_vid_pids[] = {
+		0x046A012D, 0x046A0141, 0x0DB032C0, 0x0DB0EBBE, 0x14A5C046, 0x2EA82124, 0x31515025, 0x31515029,
+		0x3151502C, 0x3151502D, 0x3151502E, 0x3151502F, 0x31515030, 0x31515054, 0x31515056, 0x31519016,
+		0x3299273F, 0x331A3010, 0x374AA213, 0x374AA216, 0x374AA219, 0x374AA225, 0x374AA228, 0x374AA232,
+		0x374AA233, 0x374AA236, 0x374AA264, 0x379A1803, 0x379A1809, 0x38A90000, 0x38A90006, 0x38A90015,
+		0x38A99016, 0x38EE0001, 0x38EE0009, 0x38EE0016, 0x38EE0040, 0x391D2001, 0x391D200D, 0x391D200F,
+		0x391D2017, 0x398403E8, 0x398403E9, 0x398403EA, 0x39A89016, 0x39AB9016, 0x54ABD022,
+	};
+
+	// Device ids (as answered to 0x8F) of ROYUAN gen2 boards with magnetic switches, sorted.
+	static const uint16_t royuan_magnetic_ids[] = {
+		2114, 2116, 2220, 2227, 2234, 2246, 2247, 2255, 2268, 2270, 2278, 2279, 2281, 2299, 2301, 2303,
+		2304, 2305, 2306, 2307, 2308, 2310, 2311, 2314, 2320, 2326, 2328, 2330, 2334, 2335, 2336, 2338,
+		2343, 2344, 2348, 2352, 2356, 2368, 2370, 2371, 2376, 2381, 2384, 2386, 2387, 2398, 2406, 2410,
+		2421, 2425, 2426, 2436, 2445, 2446, 2447, 2450, 2453, 2454, 2464, 2465, 2472, 2485, 2494, 2496,
+		2499, 2501, 2505, 2507, 2510, 2515, 2518, 2520, 2527, 2534, 2535, 2536, 2546, 2552, 2554, 2555,
+		2560, 2563, 2572, 2574, 2576, 2578, 2581, 2585, 2586, 2589, 2590, 2592, 2593, 2594, 2599, 2600,
+		2601, 2605, 2608, 2609, 2611, 2618, 2619, 2621, 2622, 2624, 2626, 2628, 2629, 2633, 2634, 2637,
+		2638, 2642, 2648, 2650, 2651, 2652, 2653, 2660, 2664, 2669, 2670, 2671, 2674, 2677, 2679, 2680,
+		2681, 2683, 2690, 2699, 2703, 2704, 2708, 2709, 2710, 2711, 2712, 2721, 2723, 2729, 2731, 2737,
+		2740, 2743, 2744, 2746, 2749, 2752, 2755, 2756, 2757, 2761, 2762, 2763, 2764, 2766, 2769, 2770,
+		2772, 2773, 2775, 2776, 2780, 2781, 2782, 2785, 2788, 2789, 2790, 2791, 2792, 2793, 2795, 2796,
+		2797, 2798, 2799, 2800, 2802, 2806, 2807, 2808, 2810, 2811, 2816, 2819, 2828, 2829, 2831, 2832,
+		2833, 2834, 2835, 2836, 2839, 2844, 2845, 2848, 2852, 2853, 2856, 2857, 2858, 2859, 2865, 2866,
+		2869, 2870, 2871, 2872, 2874, 2875, 2876, 2879, 2881, 2883, 2885, 2886, 2887, 2892, 2893, 2897,
+		2899, 2901, 2902, 2903, 2904, 2905, 2906, 2912, 2916, 2917, 2918, 2919, 2920, 2921, 2924, 2928,
+		2929, 2930, 2932, 2935, 2938, 2939, 2942, 2949, 2955, 2957, 2959, 2960, 2964, 2966, 2967, 2968,
+		2969, 2972, 2973, 2976, 2978, 2980, 2981, 2982, 2986, 2988, 2991, 2996, 2998, 2999, 3002, 3003,
+		3005, 3007, 3011, 3012, 3017, 3025, 3026, 3032, 3033, 3035, 3036, 3037, 3038, 3040, 3043, 3044,
+		3052, 3054, 3055, 3063, 3064, 3065, 3066, 3067, 3068, 3069, 3070, 3075, 3076, 3078, 3079, 3086,
+		3087, 3088, 3089, 3091, 3096, 3098, 3099, 3100, 3105, 3106, 3108, 3111, 3112, 3113, 3114, 3115,
+		3122, 3123, 3125, 3126, 3129, 3131, 3137, 3138, 3140, 3144, 3145, 3146, 3151, 3155, 3157, 3159,
+		3162, 3163, 3166, 3167, 3171, 3187, 3189, 3193, 3194, 3195, 3196, 3200, 3203, 3204, 3215, 3218,
+		3219, 3221, 3225, 3226, 3236, 3237, 3242, 3243, 3244, 3246, 3248, 3250, 3257, 3264, 3267, 3269,
+		3270, 3271, 3273, 3275, 3277, 3278, 3284, 3288, 3289, 3290, 3291, 3292, 3294, 3299, 3300, 3302,
+		3316, 3321, 3322, 3332, 3333, 3334, 3335, 3336, 3340, 3341, 3342, 3343, 3344, 3345, 3350, 3355,
+		3356, 3357, 3359, 3362, 3365, 3366, 3367, 3371, 3376, 3378, 3379, 3380, 3383, 3386, 3388, 3389,
+		3390, 3391, 3397, 3401, 3402, 3403, 3404, 3409, 3414, 3417, 3421, 3424, 3425, 3427, 3429, 3431,
+		3436, 3437, 3439, 3449, 3459, 3460, 3463, 3464, 3465, 3466, 3467, 3468, 3473, 3474, 3475, 3481,
+		3486, 3487, 3496, 3503, 3508, 3512, 3513, 3518, 3520, 3524, 3530, 3531, 3536, 3537, 3539, 3542,
+		3547, 3556, 3566, 3567, 3570, 3576, 3578, 3587, 3588, 3590, 3591, 3595, 3598, 3605, 3606, 3607,
+		3609, 3611, 3613, 3627, 3628, 3629, 3640, 3643, 3650, 3662, 3663, 3664, 3669, 3670, 3675, 3676,
+		3677, 3678, 3679, 3680, 3682, 3683, 3691, 3692, 3693, 3694, 3697, 3701, 3703, 3705, 3708, 3711,
+		3714, 3719, 3722, 3725, 3727, 3728, 3733, 3734, 3735, 3736, 3737, 3738, 3742, 3743, 3746, 3748,
+		3754, 3755, 3756, 3757, 3759, 3760, 3771, 3773, 3779, 3782, 3785, 3791, 3793, 3795, 3796, 3798,
+		3799, 3800, 3801, 3802, 3804, 3805, 3809, 3812, 3813, 3814, 3815, 3817, 3820, 3823, 3827, 3833,
+		3834, 3838, 3842, 3845, 3848, 3851, 3853, 3856, 3867, 3869, 3871, 3872, 3878, 3883, 3884, 3885,
+		3886, 3900, 3901, 3902, 3903, 3905, 3906, 3909, 3910, 3911, 3924, 3931, 3932, 3933, 3934, 3935,
+		3939, 3940, 3947, 3948, 3949, 3950, 3951, 3953, 3956, 3957, 3964, 3965, 3968, 3970, 3973, 3982,
+		3984, 3986, 3988, 3989, 3996, 4002, 4004, 4006, 4008, 4022, 4030, 4031, 4035, 4048, 4049, 4051,
+		4060, 4068, 4070, 4071, 4079, 4086, 4088, 4089, 4095, 4096, 4102, 4106, 4108, 4110, 4111, 4113,
+		4117, 4121, 4122, 4123, 4125, 4129, 4132, 4133, 4134, 4136, 4137, 4138, 4139, 4144, 4145, 4151,
+		4157, 4158, 4161, 4166, 4176, 4177, 4180, 4190, 4192, 4194, 4195, 4204, 4207, 4208, 4211, 4212,
+		4214, 4217, 4223, 4226, 4227, 4230, 4231, 4239, 4242, 4254, 4257, 4258, 4263, 4264, 4271, 4272,
+		4290, 4294, 4295, 4297, 4298, 4310, 4312, 4314, 4323, 4327, 4328, 4332, 4335, 4341, 4343, 4356,
+		4367, 4370, 4372, 4373, 4383, 4396, 4414, 4421, 4422, 4436, 4442, 4456, 4460,
+	};
+
+
+	// ROYUAN boards (MonsGeek, Akko, Epomaker, Womier, ...): settings are 64-byte feature reports on report id 0 of a 0xFFFF collection.
+	// Gen2 firmware with magnetic switches streams live travel after 0x1B 01, as input reports [05 1B lo hi slot] on a 0xFFFF:0x0001 collection.
+	// The stream flag is kept in RAM and the reports go to the USB endpoint only, so this works over cable but not via the 2.4 GHz receiver.
+	// Protocol: https://github.com/dniminenn/sharkfin/blob/main/docs/PROTOCOL.md
+	[[nodiscard]] static bool isRoyuanMagnetic(const hwHid& hid) noexcept
+	{
+		const uint32_t vid_pid = (static_cast<uint32_t>(hid.vendor_id) << 16) | hid.product_id;
+		return std::find(std::begin(royuan_magnetic_vid_pids), std::end(royuan_magnetic_vid_pids), vid_pid) != std::end(royuan_magnetic_vid_pids);
+	}
+
+	[[nodiscard]] static bool isRoyuanTravelInterface(const hwHid& hid) noexcept
+	{
+#if SOUP_LINUX
+		// hidraw is per interface and its usage page is that of the first collection
+		return hid.hasReportId(5) && hid.input_report_byte_length > 1;
+#else
+		return hid.usage_page == 0xFFFF && hid.usage == 0x0001 && hid.input_report_byte_length > 1;
+#endif
+	}
+
+	[[nodiscard]] static bool isRoyuanSettingsInterface(const hwHid& hid) noexcept
+	{
+		return hid.usage_page == 0xFFFF
+			&& (hid.usage == 0x0001 || hid.usage == 0x0002)
+			&& hid.feature_report_byte_length >= 64
+			;
+	}
+
+	static bool royuanSend(const hwHid& hid, uint8_t opcode, std::initializer_list<uint8_t> payload) noexcept
+	{
+		uint8_t data[1 + 64]{}; // report id 0, then the packet
+		data[1] = opcode;
+		uint8_t i = 2;
+		for (const auto b : payload)
+		{
+			data[i++] = b;
+		}
+		uint32_t sum = 0;
+		for (uint8_t j = 1; j != 8; ++j)
+		{
+			sum += data[j];
+		}
+		data[8] = static_cast<uint8_t>(0xFF - (sum & 0xFF));
+		Buffer buf;
+		buf.append(data, sizeof(data));
+		const bool ok = hid.sendFeatureReport(std::move(buf));
+		os::sleep(12); // the firmware stalls its control endpoint on faster writes
+		return ok;
+	}
+
+	[[nodiscard]] static Buffer<> royuanRead(const hwHid& hid)
+	{
+		Buffer buf;
+		buf.push_back(0);
+		hid.receiveFeatureReport(buf);
+		if (buf.size() == 1 + 64 && buf[0] == 0)
+		{
+			buf.erase(0, 1);
+		}
+		return buf;
+	}
+
+	[[nodiscard]] static Buffer<> royuanRoundtrip(const hwHid& hid, uint8_t opcode, std::initializer_list<uint8_t> payload)
+	{
+		if (royuanSend(hid, opcode, payload))
+		{
+			for (unsigned int attempt = 1; attempt <= 5; ++attempt)
+			{
+				os::sleep(10 * attempt);
+				auto reply = royuanRead(hid);
+				if (reply.size() >= 9 && reply[0] == opcode)
+				{
+					return reply;
+				}
+			}
+		}
+		return {};
+	}
+
+	// Identifies the board on its settings interface and starts the travel stream. Nothing is written unless the board is a known magnetic gen2 board.
+	[[nodiscard]] static bool royuanInit(AnalogueKeyboard& kbd, const hwHid& settings)
+	{
+		const auto ident = royuanRoundtrip(settings, 0x8F, {});
+		if (ident.empty())
+		{
+			return false;
+		}
+		const uint32_t id = ident[1] | (ident[2] << 8) | (ident[3] << 16) | (static_cast<uint32_t>(ident[4]) << 24);
+		if (id > 0xFFFF || !std::binary_search(std::begin(royuan_magnetic_ids), std::end(royuan_magnetic_ids), static_cast<uint16_t>(id)))
+		{
+			return false;
+		}
+
+		// One travel count is 0.1 mm below firmware 3.00, 0.01 mm from 3.00, 0.005 mm from 5.00.
+		const uint16_t revision = ident[7] | (ident[8] << 8);
+		kbd.royuan.mm_per_count = (revision >= 0x0500 ? 0.005f : (revision != 0 && revision < 0x0300) ? 0.1f : 0.01f);
+		kbd.royuan.max_count = 0;
+
+		// Slots are matrix positions, so take the keys from the base layer of the active profile. [00 00 usage 00] is a plain key.
+		uint8_t profile = 0;
+		if (const auto reply = royuanRoundtrip(settings, 0x84, {}); !reply.empty() && reply[1] < 8)
+		{
+			profile = reply[1];
+		}
+		for (uint8_t page = 0; page != 8; ++page)
+		{
+			royuanSend(settings, 0x8A, { profile, 0xFF, page, 0 });
+			os::sleep(10);
+			const auto data = royuanRead(settings);
+			for (uint8_t i = 0; i != 16; ++i)
+			{
+				const uint8_t slot = page * 16 + i;
+				kbd.royuan.layout[slot] = KEY_NONE;
+				if (data.size() >= (i + 1) * 4u
+					&& data[i * 4] == 0 && data[i * 4 + 1] == 0 && data[i * 4 + 3] == 0
+					)
+				{
+					kbd.royuan.layout[slot] = hid_scancode_to_soup_key(data[i * 4 + 2]);
+				}
+			}
+		}
+
+		return royuanSend(settings, 0x1B, { 1 });
 	}
 
 	[[nodiscard]] static std::string checkDeviceName(const hwHid& hid)
@@ -204,6 +391,12 @@ NAMESPACE_SOUP
 			}
 		}
 
+		// ROYUAN
+		if (isRoyuanMagnetic(hid) && isRoyuanTravelInterface(hid))
+		{
+			return hid.getProductName();
+		}
+
 		return {};
 	}
 
@@ -348,6 +541,10 @@ NAMESPACE_SOUP
 		std::vector<AnalogueKeyboard> res{};
 		for (auto& hid : devices)
 		{
+			SOUP_IF_UNLIKELY (!hid.isValid())
+			{
+				continue; // already taken
+			}
 			if (include_no_permission || hid.havePermission())
 			{
 				// Check if this is a supported device and the right interface for it
@@ -388,6 +585,37 @@ NAMESPACE_SOUP
 						else if (kbd.hid.product_id == 0x0611) // ISO
 						{
 							kbd.keychron.layout = layout_lemokey_p1_he_iso;
+						}
+					}
+					else if (isRoyuanMagnetic(kbd.hid))
+					{
+						memset(kbd.royuan.layout, KEY_NONE, sizeof(kbd.royuan.layout));
+						memset(kbd.royuan.buffer, 0, sizeof(kbd.royuan.buffer));
+						bool ok = false;
+						if (kbd.hid.havePermission())
+						{
+							for (auto& other : devices)
+							{
+								if (other.isValid()
+									&& other.vendor_id == kbd.hid.vendor_id
+									&& other.product_id == kbd.hid.product_id
+									&& isRoyuanSettingsInterface(other)
+									&& other.havePermission()
+									&& other.isSamePhysicalDeviceAs(kbd.hid)
+									)
+								{
+									ok = royuanInit(kbd, other);
+									break;
+								}
+							}
+							if (!ok && isRoyuanSettingsInterface(kbd.hid))
+							{
+								ok = royuanInit(kbd, kbd.hid);
+							}
+						}
+						if (!ok && kbd.hid.havePermission())
+						{
+							res.pop_back();
 						}
 					}
 					else if (kbd.hid.vendor_id == 0x373b) // Madlions
@@ -599,6 +827,10 @@ NAMESPACE_SOUP
 		else if (hid.vendor_id == 0x373b)
 		{
 			return getActiveKeysMadlions();
+		}
+		else if (isRoyuanMagnetic(hid))
+		{
+			return getActiveKeysRoyuan();
 		}
 		else
 		{
@@ -1282,6 +1514,53 @@ if (combined[i]) \
 #if SOUP_WINDOWS
 		mtx.unlock();
 #endif
+
+		return keys;
+	}
+
+	std::vector<ActiveKey> AnalogueKeyboard::getActiveKeysRoyuan()
+	{
+		std::vector<ActiveKey> keys{};
+
+		const Buffer<>& report = hid.receiveReportWithReportId();
+		SOUP_IF_UNLIKELY (report.empty())
+		{
+			disconnected = true;
+		}
+		else
+		{
+			// A report is sent while a key moves past ~15 counts and once more with 0 on release. A key held still sends nothing.
+			if (report.size() >= 5 && report[0] == 5 && report[1] == 0x1B)
+			{
+				const uint16_t count = report[2] | (report[3] << 8);
+				const uint8_t slot = report[4];
+				if (slot < 128)
+				{
+					const auto sk = royuan.layout[slot];
+					if (sk != KEY_NONE)
+					{
+						// Full travel differs by switch (about 4.05 mm on the TK75HE-V2), so scale to the deepest press seen, at least 3.5 mm.
+						royuan.max_count = (std::max)(royuan.max_count, count);
+						const float full = (std::max)(3.5f, royuan.max_count * royuan.mm_per_count);
+						royuan.buffer[sk] = static_cast<uint8_t>(std::min(1.0f, count * royuan.mm_per_count / full) * 255.0f);
+					}
+				}
+			}
+
+			for (uint8_t i = 0; i != NUM_KEYS; ++i)
+			{
+				if (royuan.buffer[i] != 0)
+				{
+					keys.emplace_back(ActiveKey{
+						static_cast<Key>(i),
+						false,
+						0xff,
+						0xff,
+						static_cast<float>(royuan.buffer[i]) / 255.0f
+					});
+				}
+			}
+		}
 
 		return keys;
 	}
