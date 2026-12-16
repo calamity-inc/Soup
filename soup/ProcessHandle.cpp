@@ -97,18 +97,18 @@ NAMESPACE_SOUP
 		return str;
 	}
 
-	Pointer ProcessHandle::externalScan(const Range& range, const Pattern& sig) const
+	size_t ProcessHandle::externalScanWithMultipleResults(const Range& range, const Pattern& sig, Pointer buf[], size_t buflen) const
 	{
-		Pointer res{};
 		const auto local_alloc = soup::malloc(range.size);
 		const auto read_size = externalRead(range.base, local_alloc, range.size);
 		Range local_range(local_alloc, read_size);
-		if (auto local_res = local_range.scan(sig))
+		size_t nres = local_range.scanWithMultipleResults(sig, buf, buflen);
+		for (size_t i = 0; i != nres; ++i)
 		{
-			res = local_res.as<uintptr_t>() - reinterpret_cast<uintptr_t>(local_alloc) + range.base.as<uintptr_t>();
+			buf[i] = buf[i].as<uintptr_t>() - reinterpret_cast<uintptr_t>(local_alloc) + range.base.as<uintptr_t>();
 		}
 		soup::free(local_alloc);
-		return res;
+		return nres;
 	}
 }
 

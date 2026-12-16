@@ -53,9 +53,18 @@ NAMESPACE_SOUP
 		[[nodiscard]] std::string externalReadString(Pointer p) const;
 
 #if SOUP_WINDOWS
-		[[nodiscard]] Pointer externalScan(const Pattern& sig) const { return externalScan(range, sig); }
+		[[nodiscard]] Pointer externalScan(const Pattern& sig) const SOUP_EXCAL { return externalScan(this->range, sig); }
+		[[nodiscard]] size_t externalScanWithMultipleResults(const Pattern& sig, Pointer buf[], size_t buflen) const SOUP_EXCAL { return externalScanWithMultipleResults(this->range, sig, buf, buflen); }
 #endif
-		[[nodiscard]] Pointer externalScan(const Range& range, const Pattern& sig) const;
+
+		[[nodiscard]] Pointer externalScan(const Range& range, const Pattern& sig) const SOUP_EXCAL
+		{
+			Pointer ptr{};
+			SOUP_UNUSED(externalScanWithMultipleResults(range, sig, &ptr, 1));
+			return ptr;
+		}
+
+		[[nodiscard]] size_t externalScanWithMultipleResults(const Range& range, const Pattern& sig, Pointer buf[], size_t buflen) const SOUP_EXCAL;
 	};
 }
 
