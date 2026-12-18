@@ -763,8 +763,16 @@ NAMESPACE_SOUP
 	bool hwHid::sendReport(const void* data, size_t size) const noexcept
 	{
 #if SOUP_WINDOWS
+		// Use a dedicated event for this write. If hEvent were NULL, the wait below would be satisfied by
+		// any completion on the handle (e.g. a pending input ReadFile), returning while this write is
+		// still in flight and letting it write into our stack memory afterwards.
 		OVERLAPPED overlapped{};
-		DWORD bytesWritten;
+		overlapped.hEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
+		if (overlapped.hEvent == NULL)
+		{
+			return false;
+		}
+		DWORD bytesWritten = 0;
 		BOOL result = WriteFile(handle, data, static_cast<DWORD>(size), &bytesWritten, &overlapped);
 		if (result == FALSE
 			&& GetLastError() == ERROR_IO_PENDING
@@ -772,6 +780,7 @@ NAMESPACE_SOUP
 		{
 			result = GetOverlappedResult(handle, &overlapped, &bytesWritten, TRUE);
 		}
+		CloseHandle(overlapped.hEvent);
 		return result && bytesWritten == size;
 #elif SOUP_LINUX
 		return write(handle, data, size) == size;
