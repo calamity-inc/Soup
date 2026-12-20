@@ -124,6 +124,24 @@ NAMESPACE_SOUP
 		return res;
 	}
 
+	EccPoint EccCurve::sub(const EccPoint& P, const EccPoint& Q) const
+	{
+		if (Q.isPointAtInfinity())
+		{
+			// P - 0 = P
+			return P;
+		}
+
+		// -Q = (Q.x, -Q.y mod p)
+		EccPoint negQ{
+			Q.x,
+			(this->p - Q.y) % this->p
+		};
+
+		// P - Q = P + (-Q)
+		return this->add(P, negQ);
+	}
+
 	EccPoint EccCurve::multiply(const EccPoint& G, const Bigint& d) const
 	{
 #if true

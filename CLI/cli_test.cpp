@@ -408,6 +408,9 @@ static void unit_crypto()
 			auto p = curve.add(curve.G, curve.G);
 			assert(p.x == "0x7CF27B188D034F7E8A52380304B51AC3C08969E277F21B35A60B48FC47669978"_b);
 			assert(p.y == "0x7775510DB8ED040293D9AC69F7430DBBA7DADE63CE982299E04B79D227873D1"_b);
+			auto g = curve.sub(p, curve.G);
+			assert(g.x == curve.G.x);
+			assert(g.y == curve.G.y);
 		});
 		test("secp384r1", []
 		{
