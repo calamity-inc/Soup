@@ -100,18 +100,21 @@ NAMESPACE_SOUP
 			// P + 0 = P
 			return P;
 		}
-		if (P.x == Q.x && P.y != Q.y)
-		{
-			// point1 + (-point1) = 0
-			return EccPoint{};
-		}
 		Bigint m;
 		if (P.x == Q.x)
 		{
+			// For each valid x, there are only 2 valid y, which oppose each other.
+			if (P.y != Q.y)
+			{
+				// Q = -P therefore P + Q = 0
+				return EccPoint{};
+			}
+			// point doubling
 			m = (3_b * P.x.pow2() + this->a) * (2_b * P.y).modMulInv(this->p);
 		}
 		else
 		{
+			// general addition
 			m = (P.y - Q.y) * (P.x - Q.x).modMulInv(this->p);
 		}
 		Bigint x = (m.pow2() - P.x - Q.x) % this->p;
