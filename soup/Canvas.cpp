@@ -714,7 +714,7 @@ NAMESPACE_SOUP
 		SOUP_RETHROW_FALSE(color_type == 2 || color_type == 3);
 		//std::cout << width << "x" << height << " image\n";
 		std::string palette;
-		Canvas c(width, height);
+		std::string idat;
 		while (r.hasMore())
 		{
 			std::string data;
@@ -724,19 +724,31 @@ NAMESPACE_SOUP
 				palette = std::move(data);
 				break;
 
-			case TEXT2DWORD("IDAT"): {
+			case TEXT2DWORD("IDAT"):
+				if (idat.empty())
+				{
+					idat = std::move(data);
+				}
+				else
+				{
+					idat.append(data);
+				}
+				break;
+
+			case TEXT2DWORD("IEND"): {
 				const size_t bytes_per_pixel = palette.empty() ? 3 : 1;
 				const uint64_t line_size = width * bytes_per_pixel + 1;
 				const uint64_t uncompressed_size = line_size * height;
 				SOUP_RETHROW_FALSE(uncompressed_size <= static_cast<uint32_t>(INT32_MAX)); // Image too large?
 				{
-					auto res = deflate::decompress(data, uncompressed_size);
+					auto res = deflate::decompress(idat, uncompressed_size);
 					SOUP_RETHROW_FALSE(res.checksum_state == deflate::CHKSUM_PASS); // checksum must be present with zlib wrapping
 					data = std::move(res.decompressed);
 				}
 				SOUP_RETHROW_FALSE(data.size() == uncompressed_size);
 				const size_t line_bytes = static_cast<size_t>(width) * bytes_per_pixel;
 				SOUP_RETHROW_FALSE(png_unfilter((uint8_t*)data.data(), height, line_bytes, bytes_per_pixel));
+				Canvas c(width, height);
 				if (palette.empty())
 				{
 					for (uint32_t y = 0; y != height; ++y)
@@ -756,11 +768,8 @@ NAMESPACE_SOUP
 						}
 					}
 				}
-				break;
-			}
-
-			case TEXT2DWORD("IEND"):
 				return c;
+			}
 
 			case 0: // Checksum mismatch?
 				[[fallthrough]];
