@@ -2534,6 +2534,9 @@
     <ClCompile Include="Writer.cpp">
       <Filter>io\stream\writer</Filter>
     </ClCompile>
+    <ClCompile Include="RenderTargetWindow.cpp">
+      <Filter>vis\render</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="os">

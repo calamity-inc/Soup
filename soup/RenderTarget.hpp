@@ -42,7 +42,7 @@ NAMESPACE_SOUP
 		void drawRightboundText(int x, int y, const std::string& text, const RasterFont& font, Rgb colour, uint8_t scale = 1);
 		void drawRightboundText(int x, int y, const std::u32string& text, const RasterFont& font, Rgb colour, uint8_t scale = 1);
 
-		void drawCanvas(int x, int y, const Canvas& c);
+		virtual void drawCanvas(int x, int y, const Canvas& c);
 
 		[[nodiscard]] virtual Rgb getPixel(int x, int y) const;
 	};

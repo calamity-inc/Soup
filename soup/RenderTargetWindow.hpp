@@ -1,8 +1,8 @@
 #pragma once
 
 #include "RenderTarget.hpp"
+#if !SOUP_WASM
 
-#include "base.hpp"
 #include "Rgb.hpp"
 #include "Vector2.hpp"
 
@@ -66,6 +66,8 @@ NAMESPACE_SOUP
 			Ellipse(hdc, static_cast<int>(x - xr), static_cast<int>(y - yr), static_cast<int>(x + xr), static_cast<int>(y + yr));
 		}
 
+		void drawCanvas(int x, int y, const Canvas& c) final;
+
 		[[nodiscard]] Rgb getPixel(int x, int y) const final
 		{
 			auto col = GetPixel(hdc, x, y);
@@ -89,3 +91,5 @@ NAMESPACE_SOUP
 #endif
 	};
 }
+
+#endif
