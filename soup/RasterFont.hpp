@@ -5,7 +5,8 @@
 #include <unordered_map>
 #include <vector>
 
-#include "fwd.hpp"
+#include "base.hpp"
+#include "fwd.hpp" // Canvas
 
 NAMESPACE_SOUP
 {
@@ -15,13 +16,8 @@ NAMESPACE_SOUP
 		{
 			uint8_t width;
 			uint8_t height;
-			std::vector<bool> pixels;
 			int8_t y_offset = 0;
-
-			Glyph(uint8_t width, uint8_t height, std::vector<bool>&& pixels, int8_t y_offset = 0)
-				: width(width), height(height), pixels(std::move(pixels)), y_offset(y_offset)
-			{
-			}
+			std::vector<bool> pixels;
 
 			[[nodiscard]] Canvas getCanvas() const;
 
@@ -45,5 +41,8 @@ NAMESPACE_SOUP
 
 		[[nodiscard]] std::pair<size_t, size_t> measure(const std::string& text) const;
 		[[nodiscard]] std::pair<size_t, size_t> measure(const std::u32string& text) const;
+
+		bool importBin(const void* data, size_t size) SOUP_EXCAL;
+		[[nodiscard]] std::string exportTxt() const SOUP_EXCAL;
 	};
 }
