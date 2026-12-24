@@ -72,9 +72,9 @@ NAMESPACE_SOUP
 		[[nodiscard]] static Canvas fromBmp(Reader& r) SOUP_EXCAL;
 		[[nodiscard]] static Canvas fromPng(Reader& r) SOUP_EXCAL;
 
-		[[nodiscard]] std::string toSvg(unsigned int scale = 1) const;
 		[[nodiscard]] std::string toPng(uint_fast8_t compression_level/*0..9*/ = 6) const;
 		void toPng(Writer& w, uint_fast8_t compression_level/*0..9*/ = 6) const;
+		[[nodiscard]] std::string toSvg(unsigned int scale = 1) const;
 		[[nodiscard]] std::string toPpm() const; // Bit of a niche format, but dead simple to write. You can load images of this type with GIMP.
 		[[nodiscard]] std::string toBmp() const;
 		bool toBmp(Writer& w) const;

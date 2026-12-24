@@ -9,6 +9,7 @@
 #include "RasterFont.hpp"
 #include "Reader.hpp"
 #include "StringWriter.hpp"
+#include "png.hpp"
 #include "unicode.hpp"
 
 NAMESPACE_SOUP
@@ -780,6 +781,18 @@ NAMESPACE_SOUP
 		return {};
 	}
 
+	std::string Canvas::toPng(uint_fast8_t compression_level) const
+	{
+		StringWriter sw;
+		toPng(sw, compression_level);
+		return sw.data;
+	}
+
+	void Canvas::toPng(Writer& w, uint_fast8_t compression_level) const
+	{
+		png_write(w, 3, width, height, reinterpret_cast<const uint8_t*>(pixels.data()), compression_level);
+	}
+
 	std::string Canvas::toSvg(unsigned int scale) const
 	{
 		std::string str = R"(<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width=")";
@@ -808,81 +821,6 @@ NAMESPACE_SOUP
 		}
 		str.append("</svg>");
 		return str;
-	}
-
-	std::string Canvas::toPng(uint_fast8_t compression_level) const
-	{
-		StringWriter sw;
-		toPng(sw, compression_level);
-		return sw.data;
-	}
-
-	// h/t https://www.nayuki.io/page/tiny-png-output
-	void Canvas::toPng(Writer& w, uint_fast8_t compression_level) const
-	{
-		// Write PNG signature and IHDR chunk (33 bytes long)
-		uint8_t header[] = {
-			// PNG header
-			0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
-			// IHDR chunk
-			0x00, 0x00, 0x00, 0x0D, // data length
-			'I', 'H', 'D', 'R',
-			0, 0, 0, 0,  // 'width' placeholder
-			0, 0, 0, 0,  // 'height' placeholder
-			0x08, // bit depth (8 bits per palette index)
-			0x02, // color type (https://en.wikipedia.org/wiki/PNG#Pixel_format)
-			0x00, // compression method (must be 0 for zlib)
-			0x00, // filter method(?)
-			0x00, // interlace method (0 = no interlace, 1 = Adam7
-			0, 0, 0, 0,  // IHDR CRC-32 placeholder
-		};
-		*reinterpret_cast<uint32_t*>(&header[16]) = Endianness::toBig(width);
-		*reinterpret_cast<uint32_t*>(&header[20]) = Endianness::toBig(height);
-		*reinterpret_cast<uint32_t*>(&header[29]) = Endianness::toBig(crc32::hash(&header[12], 17)); // CRC32 of the chunk's type + data (but not length)
-		w.raw(header, sizeof(header));
-
-		const uint64_t lineSize = static_cast<uint64_t>(width) * 3 + 1;
-		const uint64_t uncompSz = lineSize * height;
-		SOUP_ASSERT(uncompSz <= static_cast<uint32_t>(INT32_MAX)); // Image too large?
-
-		const size_t lineBytes = static_cast<size_t>(width) * 3;
-		std::string compressed;
-		{
-			std::string raw;
-			raw.reserve(static_cast<size_t>(uncompSz));
-			for (uint32_t y = 0; y != height; ++y)
-			{
-				raw.push_back(0); // Filter type 0 (None)
-				raw.append(reinterpret_cast<const char*>(pixels.data()) + (y * lineBytes), lineBytes);
-			}
-			compressed = deflate::compress(raw.data(), raw.size(), compression_level, deflate::WT_ZLIB);
-		}
-
-		SOUP_ASSERT(compressed.size() <= static_cast<size_t>(INT32_MAX)); // Compressed image too large for a PNG chunk?
-
-		// IDAT chunk: length, type, data, CRC-32 (over type + data)
-		uint8_t idatLen[4];
-		*reinterpret_cast<uint32_t*>(&idatLen[0]) = Endianness::toBig(static_cast<uint32_t>(compressed.size()));
-		w.raw(idatLen, 4);
-
-		uint8_t idatType[4] = { 'I', 'D', 'A', 'T' };
-		w.raw(idatType, 4);
-
-		w.raw(compressed.data(), compressed.size());
-
-		uint32_t crc = crc32::hash(idatType, sizeof(idatType));
-		crc = crc32::hash(reinterpret_cast<const uint8_t*>(compressed.data()), compressed.size(), crc);
-		uint8_t idatCrc[4];
-		*reinterpret_cast<uint32_t*>(&idatCrc[0]) = Endianness::toBig(crc);
-		w.raw(idatCrc, 4);
-
-		// IEND chunk
-		uint8_t iend[] = {
-			0x00, 0x00, 0x00, 0x00, // data length
-			'I', 'E', 'N', 'D', // type
-			0xAE, 0x42, 0x60, 0x82, // crc
-		};
-		w.raw(iend, sizeof(iend));
 	}
 
 	std::string Canvas::toPpm() const

@@ -983,6 +983,7 @@
     <ClInclude Include="MemoryRefReader.hpp" />
     <ClInclude Include="memStlAllocator.hpp" />
     <ClInclude Include="netSocketSecurity.hpp" />
+    <ClInclude Include="png.hpp" />
     <ClInclude Include="Rc4State.hpp" />
     <ClInclude Include="ReplacementHook.hpp" />
     <ClInclude Include="HookBase.hpp" />

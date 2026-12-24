@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 
+#include "fwd.hpp"
 #include "Rgba.hpp"
 
 NAMESPACE_SOUP
@@ -51,6 +52,8 @@ NAMESPACE_SOUP
 			}
 		}
 
+		[[nodiscard]] std::string toPng(uint_fast8_t compression_level/*0..9*/ = 6) const;
+		void toPng(Writer& w, uint_fast8_t compression_level/*0..9*/ = 6) const;
 		[[nodiscard]] std::string toPam() const; // Bit of a niche format, but dead simple to write. You can convert it with ffmpeg.
 	};
 }

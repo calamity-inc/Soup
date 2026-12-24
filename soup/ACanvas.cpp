@@ -1,6 +1,8 @@
 #include "ACanvas.hpp"
 
 #include "Endian.hpp"
+#include "png.hpp"
+#include "StringWriter.hpp"
 
 NAMESPACE_SOUP
 {
@@ -17,5 +19,17 @@ NAMESPACE_SOUP
 			str.append((const char*)&val, 4);
 		}
 		return str;
+	}
+
+	std::string ACanvas::toPng(uint_fast8_t compression_level) const
+	{
+		StringWriter sw;
+		toPng(sw, compression_level);
+		return sw.data;
+	}
+
+	void ACanvas::toPng(Writer& w, uint_fast8_t compression_level) const
+	{
+		png_write(w, 4, width, height, reinterpret_cast<const uint8_t*>(pixels.data()), compression_level);
 	}
 }
