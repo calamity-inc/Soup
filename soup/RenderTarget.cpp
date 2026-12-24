@@ -190,6 +190,11 @@ NAMESPACE_SOUP
 		}
 	}
 
+	void RenderTarget::drawCanvas(int x, int y, const ACanvas& c)
+	{
+		Exception::purecall();
+	}
+
 	Rgb RenderTarget::getPixel(int x, int y) const
 	{
 		Exception::purecall();

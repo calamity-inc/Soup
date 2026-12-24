@@ -67,6 +67,7 @@ NAMESPACE_SOUP
 		}
 
 		void drawCanvas(int x, int y, const Canvas& c) final;
+		void drawCanvas(int x, int y, const ACanvas& c) final;
 
 		[[nodiscard]] Rgb getPixel(int x, int y) const final
 		{

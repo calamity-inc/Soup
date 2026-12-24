@@ -193,6 +193,7 @@ NAMESPACE_SOUP
 	class Mixed;
 
 	// vis
+	struct ACanvas;
 	struct BCanvas;
 	class Canvas;
 	struct FormattedText;
