@@ -119,9 +119,9 @@ NAMESPACE_SOUP
 			}
 			const Glyph& g = get(*c);
 			width += g.width;
-			if (g.height > height)
+			if (g.height + g.y_offset > height)
 			{
-				height = g.height;
+				height = g.height + g.y_offset;
 			}
 		}
 		return { width, height };
