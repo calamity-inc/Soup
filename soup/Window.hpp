@@ -111,8 +111,9 @@ NAMESPACE_SOUP
 		Window& setTransparency(int a) noexcept; // 0-100. 100 is fully invisible.
 		Window& setTopmost(bool on) noexcept;
 		Window& setClickThrough(bool on) noexcept; // If true, window cannot be clicked or dragged.
-#endif
 
+		[[nodiscard]] static bool tickMessages() noexcept;
+#endif
 		static void runMessageLoop() noexcept;
 #if SOUP_WINDOWS
 		void close() noexcept;

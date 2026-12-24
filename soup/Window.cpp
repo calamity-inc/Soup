@@ -470,6 +470,19 @@ NAMESPACE_SOUP
 		return *this;
 	}
 
+	bool Window::tickMessages() noexcept
+	{
+		MSG msg;
+		bool keep_going = true;
+		while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
+		{
+			keep_going &= (msg.message != WM_QUIT);
+			TranslateMessage(&msg);
+			DispatchMessage(&msg);
+		}
+		return keep_going;
+	}
+
 	void Window::runMessageLoop() noexcept
 	{
 		MSG msg;
