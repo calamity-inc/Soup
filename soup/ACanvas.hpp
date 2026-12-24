@@ -52,6 +52,8 @@ NAMESPACE_SOUP
 			}
 		}
 
+		[[nodiscard]] static ACanvas fromPng(Reader& r) SOUP_EXCAL;
+
 		[[nodiscard]] std::string toPng(uint_fast8_t compression_level/*0..9*/ = 6) const;
 		void toPng(Writer& w, uint_fast8_t compression_level/*0..9*/ = 6) const;
 		[[nodiscard]] std::string toPam() const; // Bit of a niche format, but dead simple to write. You can convert it with ffmpeg.

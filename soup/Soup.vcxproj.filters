@@ -2540,6 +2540,9 @@
     <ClCompile Include="RenderTargetWindow.cpp">
       <Filter>vis\render</Filter>
     </ClCompile>
+    <ClCompile Include="png.cpp">
+      <Filter>vis</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="os">
