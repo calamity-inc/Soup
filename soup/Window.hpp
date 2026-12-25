@@ -59,6 +59,16 @@ NAMESPACE_SOUP
 			return h != 0;
 		}
 
+		[[nodiscard]] bool operator==(const Window& other) const noexcept
+		{
+			return h == other.h;
+		}
+
+		[[nodiscard]] bool operator!=(const Window& other) const noexcept
+		{
+			return h != other.h;
+		}
+
 		void reset() noexcept
 		{
 			h = 0;
