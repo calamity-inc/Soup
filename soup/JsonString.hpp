@@ -39,6 +39,9 @@ NAMESPACE_SOUP
 		static void encodeValue(std::string& str, const char* data, size_t size) SOUP_EXCAL;
 		bool msgpackEncode(Writer& w) const final;
 
+		[[nodiscard]] const char* data() const noexcept { return value.data(); }
+		[[nodiscard]] size_t size() const noexcept { return value.size(); }
+
 		operator std::string& () noexcept
 		{
 			return value;
