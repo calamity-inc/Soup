@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstddef>
 
 #include "base.hpp"
 
@@ -8,8 +9,6 @@ NAMESPACE_SOUP
 {
 	enum Key : uint8_t
 	{
-		KEY_NONE = 0xff,
-
 		KEY_ESCAPE = 0,
 		KEY_F1,
 		KEY_F2,
@@ -153,8 +152,11 @@ NAMESPACE_SOUP
 		KEY_OEM_9,
 		KEY_OEM_10,
 
-		NUM_KEYS
+		NUM_KEYS,
+		KEY_NONE = 0xff,
 	};
+
+	[[nodiscard]] Key string_to_soup_key(const char* data, size_t size) noexcept;
 
 #if SOUP_WINDOWS
 	[[nodiscard]] int soup_key_to_virtual_key(uint8_t key) noexcept; // E.g. KEY_Y -> 'Y'

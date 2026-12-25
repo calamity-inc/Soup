@@ -8,6 +8,109 @@
 
 NAMESPACE_SOUP
 {
+	Key string_to_soup_key(const char* data, size_t size) noexcept
+	{
+		if (size == 1)
+		{
+			switch (data[0])
+			{
+			case 'A': case 'a': return KEY_A;
+			case 'B': case 'b': return KEY_B;
+			case 'C': case 'c': return KEY_C;
+			case 'D': case 'd': return KEY_D;
+			case 'E': case 'e': return KEY_E;
+			case 'F': case 'f': return KEY_F;
+			case 'G': case 'g': return KEY_G;
+			case 'H': case 'h': return KEY_H;
+			case 'I': case 'i': return KEY_I;
+			case 'J': case 'j': return KEY_J;
+			case 'K': case 'k': return KEY_K;
+			case 'L': case 'l': return KEY_L;
+			case 'M': case 'm': return KEY_M;
+			case 'N': case 'n': return KEY_N;
+			case 'O': case 'o': return KEY_O;
+			case 'P': case 'p': return KEY_P;
+			case 'Q': case 'q': return KEY_Q;
+			case 'R': case 'r': return KEY_R;
+			case 'S': case 's': return KEY_S;
+			case 'T': case 't': return KEY_T;
+			case 'U': case 'u': return KEY_U;
+			case 'V': case 'v': return KEY_V;
+			case 'W': case 'w': return KEY_W;
+			case 'X': case 'x': return KEY_X;
+			case 'Y': case 'y': return KEY_Y;
+			case 'Z': case 'z': return KEY_Z;
+			case '0': return KEY_0;
+			case '1': return KEY_1;
+			case '2': return KEY_2;
+			case '3': return KEY_3;
+			case '4': return KEY_4;
+			case '5': return KEY_5;
+			case '6': return KEY_6;
+			case '7': return KEY_7;
+			case '8': return KEY_8;
+			case '9': return KEY_9;
+			case ' ': return KEY_SPACE;
+			case '+': return KEY_EQUALS;
+			case ',': return KEY_COMMA;
+			case '-': return KEY_MINUS;
+			case '.': return KEY_PERIOD;
+			}
+		}
+		else if (size == 2)
+		{
+			if (data[0] == 'F')
+			{
+				switch (data[1])
+				{
+				case '1': return KEY_F1;
+				case '2': return KEY_F2;
+				case '3': return KEY_F3;
+				case '4': return KEY_F4;
+				case '5': return KEY_F5;
+				case '6': return KEY_F6;
+				case '7': return KEY_F7;
+				case '8': return KEY_F8;
+				case '9': return KEY_F9;
+				}
+			}
+		}
+		else if (size == 3)
+		{
+			if (data[0] == 'F')
+			{
+				if (data[1] == '1')
+				{
+					switch (data[2])
+					{
+					case '0': return KEY_F10;
+					case '1': return KEY_F11;
+					case '2': return KEY_F12;
+					case '3': return KEY_F13;
+					case '4': return KEY_F14;
+					case '5': return KEY_F15;
+					case '6': return KEY_F16;
+					case '7': return KEY_F17;
+					case '8': return KEY_F18;
+					case '9': return KEY_F19;
+					}
+				}
+				else if (data[1] == '2')
+				{
+					switch (data[2])
+					{
+					case '0': return KEY_F20;
+					case '1': return KEY_F21;
+					case '2': return KEY_F22;
+					case '3': return KEY_F23;
+					case '4': return KEY_F24;
+					}
+				}
+			}
+		}
+		return KEY_NONE;
+	}
+
 #if SOUP_WINDOWS
 	int soup_key_to_virtual_key(uint8_t key) noexcept
 	{
