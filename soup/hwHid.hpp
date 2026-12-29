@@ -67,6 +67,7 @@ NAMESPACE_SOUP
 #if SOUP_WINDOWS
 				pending_read = other.pending_read;
 				disconnected = other.disconnected;
+				is_protected = other.is_protected;
 				bytes_read = other.bytes_read;
 				read_overlapped = other.read_overlapped;
 #else
@@ -100,6 +101,7 @@ NAMESPACE_SOUP
 #if SOUP_WINDOWS
 		uint8_t pending_read = 0;
 		bool disconnected = false;
+		bool is_protected = false; // Mouse or keyboard collection owned by the OS: only feature reports can be exchanged.
 		DWORD bytes_read{};
 		OVERLAPPED read_overlapped{};
 #else

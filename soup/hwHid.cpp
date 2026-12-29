@@ -179,7 +179,26 @@ NAMESPACE_SOUP
 			);
 			if (!hid.handle.isValid())
 			{
-				continue;
+				// Windows opens mice & keyboards exclusively, so we can't get read/write access to those collections.
+				// Without requesting any access, we can still query them and exchange feature reports, which is how e.g. Razer mice are configured.
+				if (GetLastError() != ERROR_ACCESS_DENIED)
+				{
+					continue;
+				}
+				hid.handle = CreateFileW(
+					device_interface,
+					0,
+					FILE_SHARE_READ | FILE_SHARE_WRITE,
+					NULL,
+					OPEN_EXISTING,
+					FILE_FLAG_OVERLAPPED,
+					NULL
+				);
+				if (!hid.handle.isValid())
+				{
+					continue;
+				}
+				hid.is_protected = true;
 			}
 
 			HIDD_ATTRIBUTES attrib;
@@ -207,7 +226,18 @@ NAMESPACE_SOUP
 
 						hid.read_buffer.reserve(caps.InputReportByteLength);
 
-						res.emplace_back(std::move(hid));
+						if (hid.is_protected)
+						{
+							// Input & output reports are off-limits without read/write access.
+							hid.input_report_byte_length = 0;
+							hid.output_report_byte_length = 0;
+						}
+
+						// Only make the exception for mice (2) & keyboards (6) on the generic desktop page.
+						if (!hid.is_protected || (caps.UsagePage == 1 && (caps.Usage == 2 || caps.Usage == 6)))
+						{
+							res.emplace_back(std::move(hid));
+						}
 					}
 					HidD_FreePreparsedData(pp_data);
 				}
