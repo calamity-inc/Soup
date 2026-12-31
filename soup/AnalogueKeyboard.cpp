@@ -7,6 +7,7 @@
 #include "macros.hpp" // COUNT
 #include "MemoryRefReader.hpp"
 #include "NamedMutex.hpp"
+#include "time.hpp"
 #if SOUP_WINDOWS
 #include "Process.hpp"
 #endif
@@ -201,6 +202,14 @@ NAMESPACE_SOUP
 					return "Madlions MAD68R"; // Sorta the same as MAD68HE
 				}
 				// If I wanted to be stupid, I could buy their FIRE68 Ultra & NANO68 Pro just to map in the layouts for the shitty polling interface.
+			}
+		}
+		// AULA
+		else if (hid.vendor_id == 0x372e)
+		{
+			if (hid.usage_page == 0xff60 && hid.usage == 0x61 && hid.product_id == 0x103e)
+			{
+				return "AULA Hero 68 HE";
 			}
 		}
 
@@ -403,6 +412,10 @@ NAMESPACE_SOUP
 							kbd.madlions.layout = layout_madlions_mad68he;
 						}
 					}
+					else if (kbd.hid.vendor_id == 0x372e) // AULA
+					{
+						memset(&kbd.aula, 0, sizeof(kbd.aula));
+					}
 				}
 			}
 		}
@@ -561,7 +574,7 @@ NAMESPACE_SOUP
 	bool AnalogueKeyboard::isPoll() const noexcept
 	{
 		return hid.vendor_id == 0x352d // DrunkDeer
-			|| hid.usage_page == 0xFF60 // Keychron, Madlions
+			|| (hid.usage_page == 0xFF60 && hid.vendor_id != 0x372e) // Keychron, Madlions (AULA Hero 68 HE streams)
 			;
 	}
 
@@ -599,6 +612,10 @@ NAMESPACE_SOUP
 		else if (hid.vendor_id == 0x373b)
 		{
 			return getActiveKeysMadlions();
+		}
+		else if (hid.vendor_id == 0x372e)
+		{
+			return getActiveKeysAula();
 		}
 		else
 		{
@@ -1283,6 +1300,271 @@ if (combined[i]) \
 		mtx.unlock();
 #endif
 
+		return keys;
+	}
+
+	struct AulaKeyInfo
+	{
+		Key sk;
+		uint8_t row;
+		uint8_t col;
+	};
+
+	[[nodiscard]] static AulaKeyInfo aula_hero68he_pos_to_key(uint16_t pos) noexcept
+	{
+		switch (pos)
+		{
+		case 1:   return { KEY_ESCAPE, 0, 0 };
+		case 15:  return { KEY_1, 0, 1 };
+		case 16:  return { KEY_2, 0, 2 };
+		case 17:  return { KEY_3, 0, 3 };
+		case 18:  return { KEY_4, 0, 4 };
+		case 19:  return { KEY_5, 0, 5 };
+		case 20:  return { KEY_6, 0, 6 };
+		case 21:  return { KEY_7, 0, 7 };
+		case 22:  return { KEY_8, 0, 8 };
+		case 23:  return { KEY_9, 0, 9 };
+		case 24:  return { KEY_0, 0, 10 };
+		case 25:  return { KEY_MINUS, 0, 11 };
+		case 26:  return { KEY_EQUALS, 0, 12 };
+		case 27:  return { KEY_BACKSPACE, 0, 13 };
+		case 98:  return { KEY_INSERT, 0, 14 };
+
+		case 28:  return { KEY_TAB, 1, 0 };
+		case 29:  return { KEY_Q, 1, 1 };
+		case 30:  return { KEY_W, 1, 2 };
+		case 31:  return { KEY_E, 1, 3 };
+		case 32:  return { KEY_R, 1, 4 };
+		case 33:  return { KEY_T, 1, 5 };
+		case 34:  return { KEY_Y, 1, 6 };
+		case 35:  return { KEY_U, 1, 7 };
+		case 36:  return { KEY_I, 1, 8 };
+		case 37:  return { KEY_O, 1, 9 };
+		case 38:  return { KEY_P, 1, 10 };
+		case 39:  return { KEY_BRACKET_LEFT, 1, 11 };
+		case 40:  return { KEY_BRACKET_RIGHT, 1, 12 };
+		case 41:  return { KEY_BACKSLASH, 1, 13 };
+		case 99:  return { KEY_DEL, 1, 14 };
+
+		case 42:  return { KEY_CAPS_LOCK, 2, 0 };
+		case 43:  return { KEY_A, 2, 1 };
+		case 44:  return { KEY_S, 2, 2 };
+		case 45:  return { KEY_D, 2, 3 };
+		case 46:  return { KEY_F, 2, 4 };
+		case 47:  return { KEY_G, 2, 5 };
+		case 48:  return { KEY_H, 2, 6 };
+		case 49:  return { KEY_J, 2, 7 };
+		case 50:  return { KEY_K, 2, 8 };
+		case 51:  return { KEY_L, 2, 9 };
+		case 52:  return { KEY_SEMICOLON, 2, 10 };
+		case 53:  return { KEY_QUOTE, 2, 11 };
+		case 54:  return { KEY_ENTER, 2, 12 };
+		case 102: return { KEY_PAGE_UP, 2, 13 };
+
+		case 55:  return { KEY_LSHIFT, 3, 0 };
+		case 56:  return { KEY_Z, 3, 1 };
+		case 57:  return { KEY_X, 3, 2 };
+		case 58:  return { KEY_C, 3, 3 };
+		case 59:  return { KEY_V, 3, 4 };
+		case 60:  return { KEY_B, 3, 5 };
+		case 61:  return { KEY_N, 3, 6 };
+		case 62:  return { KEY_M, 3, 7 };
+		case 63:  return { KEY_COMMA, 3, 8 };
+		case 64:  return { KEY_PERIOD, 3, 9 };
+		case 65:  return { KEY_SLASH, 3, 10 };
+		case 66:  return { KEY_RSHIFT, 3, 11 };
+		case 74:  return { KEY_ARROW_UP, 3, 12 };
+		case 103: return { KEY_PAGE_DOWN, 3, 13 };
+
+		case 67:  return { KEY_LCTRL, 4, 0 };
+		case 68:  return { KEY_LMETA, 4, 1 };
+		case 69:  return { KEY_LALT, 4, 2 };
+		case 70:  return { KEY_SPACE, 4, 3 };
+		case 71:  return { KEY_RALT, 4, 4 };
+		case 72:  return { KEY_FN, 4, 5 };
+		case 73:  return { KEY_RCTRL, 4, 6 };
+		case 76:  return { KEY_ARROW_LEFT, 4, 7 };
+		case 75:  return { KEY_ARROW_DOWN, 4, 8 };
+		case 77:  return { KEY_ARROW_RIGHT, 4, 9 };
+		}
+		return { KEY_NONE, 0xff, 0xff };
+	}
+
+	static void aulaSendPacket(const hwHid& hid, uint8_t cmd, uint8_t sub, const uint8_t* data = nullptr, uint8_t len = 0)
+	{
+		uint8_t buf[64]{};
+		buf[0] = 9; // Report ID
+		buf[1] = cmd;
+		buf[2] = sub;
+		buf[3] = 0;
+		buf[4] = 1; // packet count
+		buf[5] = 0; // packet index
+		buf[6] = len;
+		if (data && len > 0)
+		{
+			memcpy(&buf[7], data, len);
+		}
+		int sum = 9;
+		for (int i = 0; i < 62; ++i)
+		{
+			sum += buf[1 + i];
+		}
+		buf[63] = static_cast<uint8_t>(255 - (sum % 256));
+		hid.sendReport(buf, sizeof(buf));
+	}
+
+	[[nodiscard]] static Buffer<> aulaReceiveReport(hwHid& hid, uint8_t cmd, uint8_t sub)
+	{
+		uint8_t report_id = 0;
+		Buffer<> report = hid.receiveReport(report_id);
+		while (report_id != 9 || report.size() < 2 || report[0] != cmd || report[1] != sub)
+		{
+			SOUP_IF_UNLIKELY (report.empty())
+			{
+				return report;
+			}
+			report = hid.receiveReport(report_id);
+		}
+		return report;
+	}
+
+	AnalogueKeyboard::AnalogueKeyboard(AnalogueKeyboard&& other) noexcept
+	{
+		operator=(std::move(other));
+	}
+
+	AnalogueKeyboard& AnalogueKeyboard::operator=(AnalogueKeyboard&& other) noexcept
+	{
+		if (this != &other)
+		{
+			if (hid.isValid() && hid.vendor_id == 0x372e && aula.initialised && !disconnected)
+			{
+				for (int i = 0; i < 3; ++i)
+				{
+					aulaSendPacket(hid, 0x94, 0x04);
+				}
+			}
+			name = std::move(other.name);
+			hid = std::move(other.hid);
+			has_ctx_key = other.has_ctx_key;
+			disconnected = other.disconnected;
+			memcpy(&aula, &other.aula, sizeof(aula));
+			if (hid.vendor_id == 0x372e)
+			{
+				other.aula.initialised = false;
+			}
+			other.disconnected = true;
+		}
+		return *this;
+	}
+
+	AnalogueKeyboard::~AnalogueKeyboard()
+	{
+		if (hid.isValid() && hid.vendor_id == 0x372e && aula.initialised && !disconnected)
+		{
+			for (int i = 0; i < 3; ++i)
+			{
+				aulaSendPacket(hid, 0x94, 0x04);
+			}
+			aula.initialised = false;
+		}
+	}
+
+	std::vector<ActiveKey> AnalogueKeyboard::getActiveKeysAula()
+	{
+		if (!aula.initialised)
+		{
+			static const uint16_t positions[] = {
+				1,15,16,17,18,19,20,21,22,23,24,25,26,27,98,
+				28,29,30,31,32,33,34,35,36,37,38,39,40,41,99,
+				42,43,44,45,46,47,48,49,50,51,52,53,54,102,
+				55,56,57,58,59,60,61,62,63,64,65,66,74,103,
+				67,68,69,70,71,72,73,76,75,77
+			};
+			for (size_t i = 0; i < COUNT(positions); i += 9)
+			{
+				uint8_t data[18]{};
+				uint8_t n = 0;
+				for (size_t j = 0; j < 9 && i + j < COUNT(positions); ++j)
+				{
+					const uint16_t p = positions[i + j];
+					data[n * 2] = static_cast<uint8_t>(p >> 8);
+					data[n * 2 + 1] = static_cast<uint8_t>(p & 0xff);
+					++n;
+				}
+				aulaSendPacket(hid, 0x94, 0x05, data, static_cast<uint8_t>(n * 2));
+				const Buffer<> rng = aulaReceiveReport(hid, 0x94, 0x05);
+				SOUP_IF_UNLIKELY (rng.empty())
+				{
+					disconnected = true;
+					return {};
+				}
+				const uint8_t rlen = rng.size() > 5 ? rng[5] : 0;
+				for (uint8_t o = 0; o + 6 <= rlen && 6 + o + 6 <= rng.size(); o += 6)
+				{
+					const uint16_t pos = (static_cast<uint16_t>(rng[6 + o]) << 8) | rng[7 + o];
+					const uint16_t mx = (static_cast<uint16_t>(rng[8 + o]) << 8) | rng[9 + o];
+					const uint16_t mn = (static_cast<uint16_t>(rng[10 + o]) << 8) | rng[11 + o];
+					if (pos < 104)
+					{
+						aula.max[pos] = mx;
+						aula.min[pos] = mn;
+					}
+				}
+			}
+			aulaSendPacket(hid, 0x94, 0x00);
+			aula.last_keepalive = time::millis();
+			aula.initialised = true;
+		}
+		else if (time::millisSince(aula.last_keepalive) >= 1000)
+		{
+			aulaSendPacket(hid, 0x94, 0x00);
+			aula.last_keepalive = time::millis();
+		}
+
+		uint8_t report_id = 0;
+		const Buffer<>& report = hid.receiveReport(report_id);
+		SOUP_IF_UNLIKELY (report.empty())
+		{
+			disconnected = true;
+			return {};
+		}
+		if (report_id == 9 && report.size() >= 6 && report[0] == 0x94 && report[1] == 0x02)
+		{
+			const uint8_t len = report[5];
+			for (uint8_t o = 0; o + 6 <= len && 6 + o + 6 <= report.size(); o += 6)
+			{
+				const uint16_t pos = (static_cast<uint16_t>(report[6 + o]) << 8) | report[7 + o];
+				const uint16_t raw = (static_cast<uint16_t>(report[8 + o]) << 8) | report[9 + o];
+				const uint16_t cur = raw & 0x7FFF;
+				const uint16_t mn_live = (static_cast<uint16_t>(report[10 + o]) << 8) | report[11 + o];
+				if (pos < 104)
+				{
+					if (mn_live != 0 && (aula.min[pos] == 0 || mn_live < aula.min[pos]))
+					{
+						aula.min[pos] = mn_live;
+					}
+					const auto info = aula_hero68he_pos_to_key(pos);
+					if (info.sk != KEY_NONE && aula.max[pos] > aula.min[pos])
+					{
+						float depth = static_cast<float>(aula.max[pos] - cur) / static_cast<float>(aula.max[pos] - aula.min[pos]);
+						if (depth < 0.0f) depth = 0.0f;
+						if (depth > 1.0f) depth = 1.0f;
+						aula.buffer[info.sk] = depth;
+					}
+				}
+			}
+		}
+
+		std::vector<ActiveKey> keys{};
+		for (uint16_t pos = 0; pos < 104; ++pos)
+		{
+			const auto info = aula_hero68he_pos_to_key(pos);
+			if (info.sk != KEY_NONE && aula.buffer[info.sk] > 0.0f)
+			{
+				keys.emplace_back(ActiveKey{ info.sk, true, info.row, info.col, aula.buffer[info.sk] });
+			}
+		}
 		return keys;
 	}
 
