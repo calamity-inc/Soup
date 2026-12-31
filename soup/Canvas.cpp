@@ -9,7 +9,7 @@
 
 NAMESPACE_SOUP
 {
-	void Canvas::fill(const Rgb colour)
+	void Canvas::fill(const Rgb colour) noexcept
 	{
 		for (auto& p : pixels)
 		{
@@ -21,7 +21,7 @@ NAMESPACE_SOUP
 	{
 		SOUP_IF_LIKELY (x < width && y < height)
 		{
-			pixels.at(x + (y * width)) = colour;
+			pixels[x + (y * width)] = colour;
 		}
 	}
 
@@ -50,12 +50,12 @@ NAMESPACE_SOUP
 		}
 	}
 
-	void Canvas::addText(unsigned int x, unsigned int y, const std::string& text, const RasterFont& font)
+	void Canvas::addText(unsigned int x, unsigned int y, const std::string& text, const RasterFont& font) noexcept
 	{
 		return addText(x, y, unicode::utf8_to_utf32(text), font);
 	}
 
-	void Canvas::addText(unsigned int x, unsigned int y, const std::u32string& text, const RasterFont& font)
+	void Canvas::addText(unsigned int x, unsigned int y, const std::u32string& text, const RasterFont& font) noexcept
 	{
 		for (const auto& c : text)
 		{
@@ -65,7 +65,7 @@ NAMESPACE_SOUP
 		}
 	}
 
-	void Canvas::addCanvas(unsigned int x_offset, unsigned int y_offset, const Canvas& b)
+	void Canvas::addCanvas(unsigned int x_offset, unsigned int y_offset, const Canvas& b) noexcept
 	{
 		for (unsigned int y = 0; y != b.height; ++y)
 		{
@@ -76,7 +76,7 @@ NAMESPACE_SOUP
 		}
 	}
 
-	void Canvas::addRect(unsigned int x_offset, unsigned int y_offset, unsigned int width, unsigned int height, Rgb colour)
+	void Canvas::addRect(unsigned int x_offset, unsigned int y_offset, unsigned int width, unsigned int height, Rgb colour) noexcept
 	{
 		for (unsigned int y = 0; y != height; ++y)
 		{
@@ -87,14 +87,14 @@ NAMESPACE_SOUP
 		}
 	}
 
-	void Canvas::resize(unsigned int width, unsigned int height)
+	void Canvas::resize(unsigned int width, unsigned int height) SOUP_EXCAL
 	{
 		this->width = width;
 		this->height = height;
 		pixels.resize(width * height);
 	}
 
-	void Canvas::resizeWidth(unsigned int new_width)
+	void Canvas::resizeWidth(unsigned int new_width) SOUP_EXCAL
 	{
 		std::vector<Rgb> new_pixels{};
 		new_pixels.resize(new_width * height);
@@ -102,16 +102,16 @@ NAMESPACE_SOUP
 		{
 			for (unsigned int x = 0; x != width; ++x)
 			{
-				new_pixels.at(x + (y * new_width)) = pixels.at(x + (y * width));
+				new_pixels[x + (y * new_width)] = pixels[x + (y * width)];
 			}
 		}
 		width = new_width;
 		pixels = std::move(new_pixels);
 	}
 
-	void Canvas::ensureWidthAndHeightAreEven()
+	void Canvas::ensureWidthAndHeightAreEven() SOUP_EXCAL
 	{
-		auto even_width = ((width & 1) ? (width + 1) : width);
+		const auto even_width = ((width & 1) ? (width + 1) : width);
 		if (width != even_width)
 		{
 			resizeWidth(even_width);
@@ -120,9 +120,9 @@ NAMESPACE_SOUP
 		ensureHeightIsEven();
 	}
 
-	void Canvas::ensureHeightIsEven()
+	void Canvas::ensureHeightIsEven() SOUP_EXCAL
 	{
-		auto even_height = ((height & 1) ? (height + 1) : height);
+		const auto even_height = ((height & 1) ? (height + 1) : height);
 		if (height != even_height)
 		{
 			pixels.resize(width * even_height);
@@ -130,7 +130,7 @@ NAMESPACE_SOUP
 		}
 	}
 
-	void Canvas::resizeNearestNeighbour(unsigned int desired_width, unsigned int desired_height)
+	void Canvas::resizeNearestNeighbour(unsigned int desired_width, unsigned int desired_height) SOUP_EXCAL
 	{
 		Canvas c{ desired_width, desired_height };
 		for (unsigned int y = 0; y != c.height; ++y)
@@ -146,7 +146,7 @@ NAMESPACE_SOUP
 		*this = std::move(c);
 	}
 
-	void Canvas::resizeAveraged(unsigned int desired_width, unsigned int desired_height)
+	void Canvas::resizeAveraged(unsigned int desired_width, unsigned int desired_height) SOUP_EXCAL
 	{
 		Canvas c{ desired_width, desired_height };
 		const auto area_width = (unsigned int)((double)width / (double)desired_width);
@@ -187,10 +187,12 @@ NAMESPACE_SOUP
 		return Rgb(r, g, b);
 	}
 
-	std::string Canvas::toString(bool explicit_nl) const
+	std::string Canvas::toString(bool explicit_nl) const SOUP_EXCAL
 	{
+		SOUP_RETHROW_FALSE(!pixels.empty());
+
 		std::string str{};
-		Rgb prev = pixels.front();
+		Rgb prev = pixels[0];
 		++prev.r;
 		for (unsigned int y = 0; y != height; ++y)
 		{
@@ -215,10 +217,12 @@ NAMESPACE_SOUP
 		return str;
 	}
 
-	std::string Canvas::toStringDoublewidth(bool explicit_nl) const
+	std::string Canvas::toStringDoublewidth(bool explicit_nl) const SOUP_EXCAL
 	{
+		SOUP_RETHROW_FALSE(!pixels.empty());
+
 		std::string str{};
-		Rgb prev = pixels.front();
+		Rgb prev = pixels[0];
 		++prev.r;
 		for (unsigned int y = 0; y != height; ++y)
 		{
@@ -244,13 +248,14 @@ NAMESPACE_SOUP
 		return str;
 	}
 
-	std::u16string Canvas::toStringDownsampled(bool explicit_nl, bool reset_on_nl)
+	std::u16string Canvas::toStringDownsampled(bool explicit_nl, bool reset_on_nl) SOUP_EXCAL
 	{
+		SOUP_RETHROW_FALSE(!pixels.empty());
 		ensureWidthAndHeightAreEven();
 
 		std::u16string str{};
 		str.reserve((unsigned int)width * height);
-		Rgb bg = pixels.at(0);
+		Rgb bg = pixels[0];
 		Rgb fg = bg;
 		bool commited_bg = false;
 		bool commited_fg = false;
@@ -260,7 +265,7 @@ NAMESPACE_SOUP
 			{
 				uint8_t chunkset = 0;
 				{
-					const Rgb& pxclr = pixels.at(x + (y * width));
+					const Rgb& pxclr = pixels[x + (y * width)];
 					if (pxclr != bg)
 					{
 						if (pxclr == fg)
@@ -276,7 +281,7 @@ NAMESPACE_SOUP
 					}
 				}
 				{
-					const Rgb& pxclr = pixels.at(x + 1 + (y * width));
+					const Rgb& pxclr = pixels[x + 1 + (y * width)];
 					if (pxclr != bg)
 					{
 						if (pxclr == fg)
@@ -297,7 +302,7 @@ NAMESPACE_SOUP
 					}
 				}
 				{
-					const Rgb& pxclr = pixels.at(x + ((y + 1) * width));
+					const Rgb& pxclr = pixels[x + ((y + 1) * width)];
 					if (pxclr != bg)
 					{
 						if (pxclr == fg)
@@ -318,7 +323,7 @@ NAMESPACE_SOUP
 					}
 				}
 				{
-					const Rgb& pxclr = pixels.at(x + 1 + ((y + 1) * width));
+					const Rgb& pxclr = pixels[x + 1 + ((y + 1) * width)];
 					if (pxclr != bg)
 					{
 						if (pxclr == fg)
@@ -364,18 +369,19 @@ NAMESPACE_SOUP
 		return str;
 	}
 
-	std::string Canvas::toStringDownsampledUtf8(bool explicit_nl, bool reset_on_nl)
+	std::string Canvas::toStringDownsampledUtf8(bool explicit_nl, bool reset_on_nl) SOUP_EXCAL
 	{
 		return unicode::utf16_to_utf8(toStringDownsampled(explicit_nl, reset_on_nl));
 	}
 
-	std::u16string Canvas::toStringDownsampledDoublewidth(bool explicit_nl, bool reset_on_nl, std::optional<Rgb> filter)
+	std::u16string Canvas::toStringDownsampledDoublewidth(bool explicit_nl, bool reset_on_nl, std::optional<Rgb> filter) SOUP_EXCAL
 	{
+		SOUP_RETHROW_FALSE(!pixels.empty());
 		ensureHeightIsEven();
 
 		std::u16string str{};
 		str.reserve((unsigned int)width * height);
-		Rgb bg = filter.has_value() ? filter->invert() : pixels.at(0);
+		Rgb bg = filter.has_value() ? filter->invert() : pixels[0];
 		Rgb fg = filter.has_value() ? *filter : bg;
 		bool commited_bg = false;
 		bool commited_fg = false;
@@ -385,7 +391,7 @@ NAMESPACE_SOUP
 			{
 				uint8_t chunkset = 0;
 				{
-					const Rgb& pxclr = pixels.at(x + (y * width));
+					const Rgb& pxclr = pixels[x + (y * width)];
 					if (pxclr != bg)
 					{
 						if (pxclr == fg)
@@ -404,7 +410,7 @@ NAMESPACE_SOUP
 					}
 				}
 				{
-					const Rgb& pxclr = pixels.at(x + ((y + 1) * width));
+					const Rgb& pxclr = pixels[x + ((y + 1) * width)];
 					if (pxclr != bg)
 					{
 						if (pxclr == fg)
@@ -456,7 +462,7 @@ NAMESPACE_SOUP
 		return str;
 	}
 
-	std::string Canvas::toStringDownsampledDoublewidthUtf8(bool explicit_nl, bool reset_on_nl, std::optional<Rgb> filter)
+	std::string Canvas::toStringDownsampledDoublewidthUtf8(bool explicit_nl, bool reset_on_nl, std::optional<Rgb> filter) SOUP_EXCAL
 	{
 		return unicode::utf16_to_utf8(toStringDownsampledDoublewidth(explicit_nl, reset_on_nl, filter));
 	}
@@ -623,7 +629,7 @@ NAMESPACE_SOUP
 		png_write(w, 3, width, height, reinterpret_cast<const uint8_t*>(pixels.data()), compression_level);
 	}
 
-	std::string Canvas::toSvg(unsigned int scale) const
+	std::string Canvas::toSvg(unsigned int scale) const SOUP_EXCAL
 	{
 		std::string str = R"(<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width=")";
 		str.append(std::to_string(width * scale));
@@ -653,7 +659,7 @@ NAMESPACE_SOUP
 		return str;
 	}
 
-	std::string Canvas::toPpm() const
+	std::string Canvas::toPpm() const SOUP_EXCAL
 	{
 		std::string res = "P3\n";
 		res.append(std::to_string(width));
@@ -669,14 +675,14 @@ NAMESPACE_SOUP
 		return res;
 	}
 
-	std::string Canvas::toBmp() const
+	std::string Canvas::toBmp() const SOUP_EXCAL
 	{
 		StringWriter sw;
 		toBmp(sw);
 		return sw.data;
 	}
 
-	bool Canvas::toBmp(Writer& w) const
+	bool Canvas::toBmp(Writer& w) const SOUP_EXCAL
 	{
 		uint16_t s;
 		uint32_t i;
