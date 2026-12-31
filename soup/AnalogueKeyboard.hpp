@@ -2,6 +2,7 @@
 
 #include "base.hpp"
 
+#include <ctime>
 #include <vector>
 
 #include "hwHid.hpp"
@@ -39,10 +40,23 @@ NAMESPACE_SOUP
 				const Key* layout;
 				uint8_t buffer[NUM_KEYS];
 			} madlions;
+			struct
+			{
+				bool initialised;
+				std::time_t last_keepalive;
+				uint16_t min[104];
+				uint16_t max[104];
+				float buffer[NUM_KEYS];
+			} aula;
 		};
 
 		AnalogueKeyboard() = default;
 		AnalogueKeyboard(std::string&& name, hwHid&& hid, bool has_ctx_key);
+		AnalogueKeyboard(const AnalogueKeyboard&) = delete;
+		AnalogueKeyboard& operator=(const AnalogueKeyboard&) = delete;
+		AnalogueKeyboard(AnalogueKeyboard&& other) noexcept;
+		AnalogueKeyboard& operator=(AnalogueKeyboard&& other) noexcept;
+		~AnalogueKeyboard();
 
 		[[nodiscard]] static std::vector<AnalogueKeyboard> getAll(bool include_no_permission = false);
 
@@ -104,5 +118,6 @@ NAMESPACE_SOUP
 		[[nodiscard]] std::vector<ActiveKey> getActiveKeysKeychron();
 		[[nodiscard]] std::vector<ActiveKey> getActiveKeysNuphy();
 		[[nodiscard]] std::vector<ActiveKey> getActiveKeysMadlions();
+		[[nodiscard]] std::vector<ActiveKey> getActiveKeysAula();
 	};
 }
